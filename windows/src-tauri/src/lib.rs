@@ -40,6 +40,7 @@ mod platform;
 mod portal;
 mod recap;
 mod secrets;
+mod shelf;
 mod session_window;
 mod settings;
 mod shortcuts;
@@ -1075,6 +1076,10 @@ pub fn run() {
             clipboard::clipboard_save_image,
             clipboard::clipboard_delete_image,
             clipboard::clipboard_read_image_data_url,
+            shelf::shelf_stat_files,
+            shelf::shelf_reveal_file,
+            shelf::shelf_copy_files,
+            shelf::shelf_zip_files,
             desktop::desktop_mochi_info,
             desktop::desktop_mochi_pick_up,
             desktop::desktop_mochi_carry,

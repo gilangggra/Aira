@@ -29,6 +29,8 @@ export class IslandStateMachine {
   greetHoverCollapseDelay = 10;
   /** An alert waiting for an answer stays open, even when the mouse leaves. */
   pinned = false;
+  /** Keeps the island in `petit` (compact) instead of auto-hiding to `hidden` (e.g. live lyrics). */
+  holdCompact = false;
   /**
    * Hovering opens the island all the way instead of peeking (Settings →
    * General → Open on hover, off by default), as IslandStateMachine.openOnHover.
@@ -163,11 +165,22 @@ export class IslandStateMachine {
     this.clear("petitHide");
     // A card folded away while it waits for an answer keeps the compact island
     // on screen, so it can be reopened (isHeldOpen on macOS).
-    if (this.pinned) return;
+    if (this.pinned || this.holdCompact) return;
     this.petitHide = window.setTimeout(() => {
       this.petitHide = null;
-      if (this.state === "petit" && !this.pinned) this.transition("hidden");
+      if (this.state === "petit" && !this.pinned && !this.holdCompact) this.transition("hidden");
     }, this.petitToHiddenDelay * 1000);
+  }
+
+  /** Re-arms or cancels the petit → hidden timer when `holdCompact` changes. */
+  syncHoldCompact(hold: boolean, mouseInIsland = false) {
+    if (this.holdCompact === hold) return;
+    this.holdCompact = hold;
+    if (hold) {
+      this.clear("petitHide");
+    } else if (this.state === "petit" && !mouseInIsland) {
+      this.schedulePetitHide();
+    }
   }
 
   private scheduleHomeCollapse() {

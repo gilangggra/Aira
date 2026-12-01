@@ -110,6 +110,8 @@ export const ICONS = {
   // arrow.left.arrow.right (stroked) — File Converter
   convert: "M4 8.5h13.5M14 5l3.5 3.5L14 12M20 15.5H6.5M10 12l-3.5 3.5L10 19",
   camera: "M4 8a2 2 0 0 1 2-2h2.2l1.2-1.8h5.2L15.8 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Zm8 7.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z",
+  // tray.2 (stroked) — File Shelf
+  shelf: "M4 13h4.2l1.4 2h4.8l1.4-2H20M4 13v4.5A2 2 0 0 0 6 19.5h12a2 2 0 0 0 2-2V13M5.5 13l1.3-6.2A2 2 0 0 1 8.75 5.2h6.5a2 2 0 0 1 1.95 1.6L18.5 13",
   flip: "M12 4v16M8.5 7.5 4.5 12l4 4.5M15.5 7.5l4 4.5-4 4.5",
   micOff: "M4 4l16 16M9.2 9.2v2a2.8 2.8 0 0 0 4.8 2M9.5 5A2.8 2.8 0 0 1 14.8 6.3v3.5M7 11.2a5 5 0 0 0 7.6 4.2M12 16.2v4.3M9 20.5h6",
 } as const;

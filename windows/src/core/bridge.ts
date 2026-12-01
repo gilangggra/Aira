@@ -575,7 +575,20 @@ export const Bridge = {
   clipboardSaveImage: (path: string) => callOrThrow<string>("clipboard_save_image", { path }),
   clipboardDeleteImage: (path: string) => call<void>("clipboard_delete_image", { path }),
   clipboardReadImageDataUrl: (path: string) => callOrThrow<string>("clipboard_read_image_data_url", { path }),
+
+  // ── File Shelf / Staging Tray (src-tauri/src/shelf.rs) ────────────────────
+  shelfStatFiles: (paths: string[]) => call<ShelfFileMeta[]>("shelf_stat_files", { paths }),
+  shelfRevealFile: (path: string) => callOrThrow<void>("shelf_reveal_file", { path }),
+  shelfCopyFiles: (paths: string[]) => callOrThrow<number>("shelf_copy_files", { paths }),
+  shelfZipFiles: (paths: string[]) => callOrThrow<string>("shelf_zip_files", { paths }),
 };
+
+export interface ShelfFileMeta {
+  name: string;
+  path: string;
+  size: number;
+  ext: string;
+}
 
 export interface ClipboardImagePayload {
   hash: string;

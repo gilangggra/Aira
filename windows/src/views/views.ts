@@ -6,6 +6,7 @@ import { h, svg, clear, dot } from "./dom";
 import { ICONS } from "./icons";
 import { Ticker } from "./ticker";
 import { State, type AgentTask } from "../core/state";
+import { formatFriendlyError } from "../core/errors";
 import { washRGBA, type BotEmoteName, type IslandViewName, type Wash } from "../core/layout";
 import { loadAgendaTasks, pendingCountForDate } from "../core/agenda";
 import { dayKey } from "../core/calendar";
@@ -28,6 +29,7 @@ import { buildLaunch } from "./launch";
 import { buildAgendaView, buildReminderView } from "./agenda";
 import { buildCameraView } from "./camera";
 import { buildClipboardView } from "./clipboard";
+import { buildShelfView } from "./shelf";
 import { buildConvertView } from "./convert";
 import { buildWeatherView } from "./weather";
 import { buildSpotifyCard, buildMusicView, togglePlay } from "./spotify";
@@ -42,7 +44,7 @@ import { AIRADORO_ID, AiradoroEngine } from "../core/airadoro";
 import { Airadoro } from "../island/airadoro";
 import { Weather, formatTemp } from "../core/weather";
 import type { Outfit, OutfitSelection } from "../mochi/wardrobe";
-import { language, t, tl, type Msg } from "../i18n/i18n";
+import { N_, language, t, tl, type Msg } from "../i18n/i18n";
 import type { ViewCommand } from "../island/shortcuts";
 
 export interface ViewActions {
@@ -222,6 +224,7 @@ export function buildHeader(actions: ViewActions): ViewHeader {
   const dockMail = dockTab(ICONS.envelope, tl("Mail"), () => go("mail"));
   const dockConvert = dockTab(ICONS.convert, tl("Convert"), () => go("convert"));
   const dockCamera = dockTab(ICONS.camera, tl("Camera"), () => go("camera"));
+  const dockShelf = dockTab(ICONS.shelf, tl("Shelf"), () => go("shelf"));
 
   const gearBtn = h(
     "button",
@@ -250,7 +253,7 @@ export function buildHeader(actions: ViewActions): ViewHeader {
   const dockEl = h(
     "div",
     { id: "dock" },
-    h("div", { class: "dock-tabs" }, dockPlus, dockHome, dockChat, dockMusic, dockWeather, dockLaunch, dockClips, dockNotes, dockMail, dockConvert, dockCamera),
+    h("div", { class: "dock-tabs" }, dockPlus, dockHome, dockChat, dockMusic, dockWeather, dockLaunch, dockClips, dockShelf, dockNotes, dockMail, dockConvert, dockCamera),
     h("div", { class: "dock-actions" }, soundBtn, gearBtn, closeBtn),
   );
 
@@ -314,6 +317,7 @@ export function buildHeader(actions: ViewActions): ViewHeader {
       dockMail.classList.toggle("on", v === "mail");
       dockConvert.classList.toggle("on", v === "convert");
       dockCamera.classList.toggle("on", v === "camera");
+      dockShelf.classList.toggle("on", v === "shelf");
 
       const todayPending = agendaOn ? pendingCountForDate(loadAgendaTasks(), dayKey(now)) : 0;
       dockNotes.classList.toggle("has-pending", todayPending > 0);
@@ -1146,11 +1150,13 @@ function buildQuestion(actions: ViewActions): ViewHost {
 
 function buildError(actions: ViewActions): ViewHost {
   const who = h("div");
-  const title = h("div", { class: "title" });
-  const detail = h("div", { class: "detail" });
+  const title = h("div", { class: "title error-title" });
+  const detail = h("div", { class: "detail error-detail-scroll" });
+  const n8nBtn = btn(tl("Open in n8n"), "secondary", () => actions.openUrl(""));
   const row = h("div", { class: "actions" },
     btn(tl("Retry"), "primary", () => actions.setView(State.defaultView())),
-    btn(tl("Open in n8n"), "secondary", () => actions.openUrl("")),
+    n8nBtn,
+    btn(tl("OK"), "secondary", () => actions.collapse()),
   );
   const el = h("div", { class: "view" }, card("red", stack(116, 16, who, title, detail, row)));
   return {
@@ -1161,8 +1167,13 @@ function buildError(actions: ViewActions): ViewHost {
       // agentWho already shows an agent's name: its label is just the kind.
       const whoLabel = task?.source === "n8n" ? "n8n" : task?.source === "agent" ? t("Agent") : "Claude Code";
       who.append(agentWho(task, whoLabel));
-      title.textContent = task?.source === "n8n" ? t("Workflow stopped.") : t("Session stopped on an error.");
-      detail.textContent = (task && lastTextStep(task.steps)) ?? t("No detail available.");
+      n8nBtn.hidden = task?.source !== "n8n";
+      const raw = (task && lastTextStep(task.steps)) ?? "";
+      const fallback = task?.source === "n8n" ? N_("Workflow stopped.") : N_("Session stopped on an error.");
+      const friendly = formatFriendlyError(raw, fallback);
+      title.textContent = friendly.summary;
+      detail.textContent = friendly.detail ?? "";
+      detail.hidden = !friendly.detail;
     },
   };
 }
@@ -1209,13 +1220,20 @@ function buildConfused(): ViewHost {
 
 // ── Note ──────────────────────────────────────────────────────────────────────
 
-function buildNote(): ViewHost {
-  const title = h("div", { class: "title" });
-  const el = h("div", { class: "view" }, card(null, h("div", { class: "stack", style: "padding:0 18px 0 98px" }, title)));
+function buildNote(actions: ViewActions): ViewHost {
+  const title = h("div", { class: "title note-title" });
+  const detail = h("div", { class: "detail error-detail-scroll" });
+  const okBtn = btn(tl("OK"), "secondary", () => actions.setView(State.defaultView()));
+  const row = h("div", { class: "actions" }, okBtn);
+  const el = h("div", { class: "view" }, card(null, h("div", { class: "stack note-stack" }, title, detail, row)));
   return {
     el,
     sync() {
-      title.textContent = State.noteMessage ?? "";
+      const friendly = formatFriendlyError(State.noteMessage ?? "");
+      title.textContent = friendly.summary;
+      detail.textContent = friendly.detail ?? "";
+      detail.hidden = !friendly.detail;
+      row.hidden = !friendly.isError && !friendly.detail;
     },
   };
 }
@@ -1298,7 +1316,7 @@ export function buildViews(
   map.set("error", buildError(actions));
   map.set("finished", buildFinished(actions));
   map.set("confused", buildConfused());
-  map.set("note", buildNote());
+  map.set("note", buildNote(actions));
   map.set("settings", buildSettings(actions));
   map.set("prompt", buildPrompt(onChatHeightChange));
   map.set("upload", buildUpload(actions));
@@ -1306,6 +1324,7 @@ export function buildViews(
   map.set("choose", buildChoose(actions));
   map.set("convert", buildConvertView(actions));
   map.set("camera", buildCameraView(actions));
+  map.set("shelf", buildShelfView(actions));
   map.set("recap", buildRecap(actions));
   map.set("wardrobe", buildWardrobe(actions));
   map.set("update", buildUpdate());

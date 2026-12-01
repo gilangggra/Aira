@@ -28,6 +28,7 @@ import { dueAgendaReminders, loadAgendaTasks, markReminderNotified, pendingCount
 import { dayKey } from "../core/calendar";
 import { Weather, WEATHER_TTL_SEC, resolveDayPhase, wmoCondition } from "../core/weather";
 import { Clipboard } from "../core/clipboard";
+import { FileShelf } from "../core/shelf";
 import { AIRADORO_ID, AiradoroEngine } from "../core/airadoro";
 import { Airadoro } from "./airadoro";
 import { language, t, tl } from "../i18n/i18n";
@@ -619,6 +620,13 @@ export class Island {
       convert: () => {
         this.setView("convert");
       },
+      shelf: () => {
+        UploadSeq.deactivate();
+        this.engine.animateMorph(0);
+        const p = State.droppedOriginalPath ?? State.droppedFile?.path;
+        if (p) void FileShelf.addPaths([p]);
+        this.setView("shelf");
+      },
       cancel: () => this.discardDrop(),
     });
     this.sessionDrop = buildSessionDropList();
@@ -852,11 +860,11 @@ export class Island {
     // Drive the state machine rather than the mode: setting the mode behind its
     // back left it thinking the island was still open, and a click on the compact
     // island then did nothing — the island could never be reopened.
-    if (this.isSlimShape) this.fsm.forceHidden();
+    if (this.isSlimShape && !this.keepCompactForMusic) this.fsm.forceHidden();
     else this.fsm.forcePetit();
     // Safety fallback: if State.mode was expanded while FSM was out of sync, force collapse.
     if (State.mode === "expanded") {
-      this.setMode(this.isSlimShape ? "hidden" : "compact");
+      this.setMode(this.isSlimShape && !this.keepCompactForMusic ? "hidden" : "compact");
       State.notify();
     }
   }
@@ -993,22 +1001,40 @@ export class Island {
       const rect = this.islandRect();
       this.updateDropTarget(e.position.x / dpr - rect.x, e.position.y / dpr - rect.y);
     }
+    const stayInCurrentView =
+      State.mode === "expanded" &&
+      (State.view === "shelf" || State.view === "convert" || State.view === "prompt");
+
     switch (e.type) {
       case "enter":
       case "over": {
-        if (State.fileDragOver) return;
+        if (stayInCurrentView) {
+          if (!State.fileDragOver) {
+            State.fileDragOver = true;
+            State.notify();
+          }
+          break;
+        }
+        if (State.fileDragOver && UploadSeq.isActive && State.view === "upload") return;
         State.fileDragOver = true;
         this.engine.animateMorph(1);
         // enterZone must run before the island expands, so the sequence is
         // already active by the time the view becomes `upload`.
-        UploadSeq.enterZone(State.mouseInIsland.x, State.mouseInIsland.y);
+        if (!UploadSeq.isActive) {
+          UploadSeq.enterZone(State.mouseInIsland.x, State.mouseInIsland.y);
+        }
         this.alert("upload");
+        this.ensureRunning();
         break;
       }
       case "leave": {
         State.dropSessionTarget = null;
         if (!State.fileDragOver) return;
         State.fileDragOver = false;
+        if (stayInCurrentView) {
+          State.notify();
+          break;
+        }
         this.engine.animateMorph(0);
         // The island stays open briefly for recovery, but auto-exits upload mode
         // if the drop occurred outside or the drag was aborted.
@@ -1036,13 +1062,46 @@ export class Island {
           this.dropIntoSession(target, e.paths);
           return;
         }
-        const path = e.paths?.[0];
-        if (!path) {
+        const paths = e.paths ?? [];
+        if (paths.length === 0) {
+          if (stayInCurrentView) {
+            State.notify();
+            return;
+          }
           this.engine.animateMorph(0);
           this.setView(State.defaultView());
           return;
         }
-        this.swallow(path);
+        // When dropping multiple files or dropping directly onto the File Shelf view,
+        // park them into the File Shelf staging tray instead of single-file upload.
+        if (paths.length > 1 || State.view === "shelf") {
+          UploadSeq.deactivate();
+          this.engine.animateMorph(0);
+          void FileShelf.addPaths(paths).then((added) => {
+            if (added > 0) {
+              this.engine.gulp();
+              Sound.play("approve");
+              this.engine.triggerEmote("happy");
+            }
+            this.setView("shelf");
+          });
+          return;
+        }
+        // If already on Converter or Chat, attach directly without an extra Choose step.
+        if (State.view === "convert" || State.view === "prompt") {
+          const p = paths[0];
+          const name = p.split(/[\\/]/).pop() || "file";
+          State.droppedOriginalPath = p;
+          State.droppedFile = { name, path: p };
+          if (State.view === "prompt") {
+            State.promptContext = { kind: "file", name, path: p };
+          }
+          Sound.play("approve");
+          this.engine.triggerEmote("happy");
+          State.notify();
+          return;
+        }
+        this.swallow(paths[0]);
         break;
       }
     }
@@ -1266,13 +1325,17 @@ export class Island {
     if (hasAiradoro) rightNeeded += airaW + gap;
 
     const maxLyricW = Math.max(180, EXPANDED_W - leftCursor - rightNeeded - gap * 2);
+    const measuredLyricTextW = hasLyric ? this.measureCompactLyricWidth(this.compactLyricText.textContent || "") : 0;
     const lyricW = hasLyric
-      ? Math.max(110, Math.min(maxLyricW, Math.ceil((this.compactLyricText.scrollWidth || 110) + 28)))
+      ? Math.max(44, Math.min(maxLyricW, Math.ceil(measuredLyricTextW + 26)))
       : 0;
 
     const centerNeeded = hasLyric ? lyricW + gap * 2 : hasClock ? clockW + gap * 2 : 0;
     const minNeededW = leftCursor + centerNeeded + rightNeeded;
-    const baseW = Math.max(COMPACT_W, Math.round(minNeededW));
+    // Allow the compact island to hug short lyrics snugly instead of forcing the 288px floor.
+    const baseW = hasLyric
+      ? Math.max(156, Math.round(minNeededW))
+      : Math.max(COMPACT_W, Math.round(minNeededW));
     const w = hover ? baseW + 18 : baseW;
     const h = (otherCount >= 3 ? 38 : NOTCH_H) + (hover ? 2 : 0);
 
@@ -1302,8 +1365,12 @@ export class Island {
     }
 
     if (hasLyric) {
-      this.compactLyric.style.left = `${leftCursor}px`;
-      this.compactLyric.style.right = `${Math.max(padX, w - rightEdge)}px`;
+      const availW = Math.max(44, rightEdge - leftCursor);
+      const pillW = Math.min(lyricW, availW);
+      const pillLeft = leftCursor + Math.max(0, Math.floor((availW - pillW) / 2));
+      this.compactLyric.style.left = `${pillLeft}px`;
+      this.compactLyric.style.width = `${pillW}px`;
+      this.compactLyric.style.right = "auto";
     } else if (hasClock) {
       const availCenter = Math.max(leftCursor, (w - clockW) / 2);
       const maxLeft = rightEdge - clockW;
@@ -1360,14 +1427,21 @@ export class Island {
   private animateGeometry(shrinking: boolean) {
     const { w, h, r } = this.targetSize();
     const fast = State.settings.animationSpeed === "fast";
-    if (shrinking) {
-      const dur = fast ? 190 : 340;
+    if (State.mode === "compact") {
+      // Silky, critically-damped spring for compact pill / lyric width transitions.
+      const resp = fast ? 0.22 : 0.32;
+      const damp = 0.88;
+      this.width.springTo(w, resp, damp);
+      this.height.springTo(h, resp, damp);
+      this.radius.springTo(r, resp, damp);
+    } else if (shrinking) {
+      const dur = fast ? 190 : 320;
       this.width.curveTowards(w, dur);
       this.height.curveTowards(h, dur);
       this.radius.curveTowards(r, dur);
     } else {
-      const resp = fast ? 0.28 : 0.5;
-      const damp = fast ? 0.78 : 0.72;
+      const resp = fast ? 0.24 : 0.38;
+      const damp = fast ? 0.84 : 0.82;
       this.width.springTo(w, resp, damp);
       this.height.springTo(h, resp, damp);
       this.radius.springTo(r, resp, damp);
@@ -2215,7 +2289,36 @@ export class Island {
     this.engine.setState(State.effectiveState);
   }
 
+  private lyricMeasureCtx: CanvasRenderingContext2D | null = null;
+
+  private measureCompactLyricWidth(text: string): number {
+    if (!text) return 0;
+    if (!this.lyricMeasureCtx && typeof document !== "undefined") {
+      this.lyricMeasureCtx = document.createElement("canvas").getContext("2d");
+    }
+    const ctx = this.lyricMeasureCtx;
+    if (!ctx) return text.length * 6;
+    const cs = typeof getComputedStyle !== "undefined" ? getComputedStyle(this.compactLyricText) : null;
+    ctx.font = cs?.font || '500 10.5px system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif';
+    return ctx.measureText(text).width;
+  }
+
+  private get keepCompactForMusic(): boolean {
+    return (
+      State.spotifyPlaying &&
+      State.settings.compactMusic !== false &&
+      Boolean(this.currentCompactMusicLabel())
+    );
+  }
+
   private syncCompactLyric() {
+    const holdMusic = this.keepCompactForMusic;
+    this.fsm.syncHoldCompact(holdMusic, this.wasInIsland);
+    if (holdMusic && State.mode === "hidden" && this.fsm.state === "hidden") {
+      this.silentReveal = true;
+      this.fsm.forcePetit();
+      this.silentReveal = false;
+    }
     const label = State.mode === "compact" && State.settings.compactMusic !== false ? this.currentCompactMusicLabel() : null;
     const on = Boolean(label);
     this.compactLyric.style.opacity = on ? "1" : "0";
