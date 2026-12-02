@@ -8596,6 +8596,18 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   min-width: 0;
 }
 
+.compact-lyric-text.marquee {
+  overflow: visible;
+  text-overflow: clip;
+  will-change: transform;
+  animation: compact-lyric-marquee 7s ease-in-out infinite alternate;
+}
+
+@keyframes compact-lyric-marquee {
+  0%, 15% { transform: translateX(0); }
+  85%, 100% { transform: translateX(var(--marquee-dx, 0px)); }
+}
+
 .np-card {
   height: 100%;
   box-sizing: border-box;
@@ -9166,7 +9178,7 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 
 .music-progress .np-bar:hover .np-fill,
 .music-progress .np-bar.active .np-fill {
-  background: #1ed760;
+  background: #f5f5f7;
 }
 
 .music-progress .np-knob {
@@ -9307,7 +9319,7 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 
 .music-vol-box:hover .np-fill,
 .music-vol-box .np-bar.active .np-fill {
-  background: #1ed760;
+  background: #f5f5f7;
 }
 
 /* ── Dedicated Full Spotify Lyrics Stage ────────────────────────────────── */
@@ -9611,7 +9623,7 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 }
 
 .conv-tool.ok .conv-tool-dot {
-  background: #22c55e;
+  background: #30d158;
 }
 
 .conv-tool.installing .conv-tool-dot {
@@ -9824,8 +9836,8 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   gap: 6px;
   padding: 8px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(34, 197, 94, 0.26);
-  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(48, 209, 88, 0.24);
+  background: rgba(48, 209, 88, 0.08);
 }
 
 .conv-done-head {
@@ -9838,7 +9850,7 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #22c55e;
+  background: #30d158;
   color: #07130e;
   display: grid;
   place-items: center;
@@ -9926,21 +9938,18 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 
 .airadoro-ring-fg {
   fill: none;
-  stroke: #38bdf8;
+  stroke: #f5f5f7;
   stroke-width: 6.5;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.45s ease, stroke 0.25s ease;
-  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.45));
 }
 
 .airadoro-view[data-phase="rest"] .airadoro-ring-fg {
-  stroke: #4ade80;
-  filter: drop-shadow(0 0 8px rgba(74, 222, 128, 0.45));
+  stroke: rgba(110, 231, 160, 0.9);
 }
 
 .airadoro-view[data-phase="paused"] .airadoro-ring-fg {
-  stroke: #fbbf24;
-  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.4));
+  stroke: rgba(255, 255, 255, 0.42);
 }
 
 .airadoro-ring-center {
@@ -10014,9 +10023,9 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   max-width: 100%;
   padding: 4px 11px;
   border-radius: 999px;
-  background: rgba(14, 165, 233, 0.12);
-  border: 1px solid rgba(14, 165, 233, 0.22);
-  color: #7dd3fc;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.88);
   font: 500 11.5px var(--font);
   white-space: nowrap;
   overflow: hidden;
@@ -10029,8 +10038,8 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 }
 
 .airadoro-task-pill.clickable:hover {
-  background: rgba(14, 165, 233, 0.22);
-  border-color: rgba(56, 189, 248, 0.42);
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.24);
 }
 
 .airadoro-view-controls {
@@ -10056,17 +10065,15 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 }
 
 .airadoro-action-btn.primary {
-  background: #38bdf8;
-  color: #041018;
+  background: #f5f5f7;
+  color: #0b0c0e;
   border: none;
-  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
 }
 
 .airadoro-action-btn.done {
-  background: #4ade80;
-  color: #04180c;
-  border: none;
-  box-shadow: 0 4px 14px rgba(74, 222, 128, 0.28);
+  background: rgba(48, 209, 88, 0.22);
+  color: rgba(167, 243, 208, 0.96);
+  border: 1px solid rgba(48, 209, 88, 0.32);
 }
 
 .airadoro-action-btn.secondary {
@@ -10237,8 +10244,8 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 }
 
 .camera-ctrl-btn.on {
-  background: rgba(56, 189, 248, 0.24);
-  color: #7dd3fc;
+  background: rgba(255, 255, 255, 0.2);
+  color: #f5f5f7;
 }
 
 .camera-ctrl-btn.disabled {

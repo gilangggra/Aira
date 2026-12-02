@@ -1327,7 +1327,7 @@ export class Island {
     const maxLyricW = Math.max(180, EXPANDED_W - leftCursor - rightNeeded - gap * 2);
     const measuredLyricTextW = hasLyric ? this.measureCompactLyricWidth(this.compactLyricText.textContent || "") : 0;
     const lyricW = hasLyric
-      ? Math.max(44, Math.min(maxLyricW, Math.ceil(measuredLyricTextW + 26)))
+      ? Math.max(44, Math.min(maxLyricW, Math.ceil(measuredLyricTextW + 36)))
       : 0;
 
     const centerNeeded = hasLyric ? lyricW + gap * 2 : hasClock ? clockW + gap * 2 : 0;
@@ -1371,6 +1371,14 @@ export class Island {
       this.compactLyric.style.left = `${pillLeft}px`;
       this.compactLyric.style.width = `${pillW}px`;
       this.compactLyric.style.right = "auto";
+      const overflowPx = Math.ceil(measuredLyricTextW + 32 - pillW);
+      if (overflowPx > 4) {
+        this.compactLyricText.style.setProperty("--marquee-dx", `-${overflowPx}px`);
+        this.compactLyricText.classList.add("marquee");
+      } else {
+        this.compactLyricText.style.removeProperty("--marquee-dx");
+        this.compactLyricText.classList.remove("marquee");
+      }
     } else if (hasClock) {
       const availCenter = Math.max(leftCursor, (w - clockW) / 2);
       const maxLeft = rightEdge - clockW;
