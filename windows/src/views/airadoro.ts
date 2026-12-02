@@ -17,7 +17,7 @@ import { createMiniBot } from "../mochi/minibots";
 import { t, tl } from "../i18n/i18n";
 import type { ViewActions, ViewHost } from "./views";
 
-const ACCENT_COLOR = "#0EA5E9";
+const ACCENT_COLOR = "#E5E5EA";
 
 function lighter(hex: string, amount: number): string {
   const v = parseInt(hex.replace("#", ""), 16);
@@ -185,7 +185,7 @@ export function buildAiradoroCard(): AiradoroCardHost {
       : Math.min(100, Math.max(0, Math.round(((total - seconds) / Math.max(1, total)) * 100)));
     progressTrack.style.display = snap.phase === "idle" ? "none" : "";
     progressFill.style.width = `${pct}%`;
-    progressFill.style.background = snap.phase === "rest" ? "#22C55E" : ACCENT_COLOR;
+    progressFill.style.background = snap.phase === "rest" ? "#30D158" : ACCENT_COLOR;
   }
 
   function syncTimer() {
@@ -255,13 +255,13 @@ export function buildAiradoroCard(): AiradoroCardHost {
     } else if (snap.paused) {
       controlsEl.append(createBtn(t("Resume"), true, () => Airadoro.resume()));
       if (Airadoro.taskId) {
-        controlsEl.append(createBtn(t("Done"), true, () => Airadoro.completeFocusedTask(), "#22C55E"));
+        controlsEl.append(createBtn(t("Done"), true, () => Airadoro.completeFocusedTask(), "#30D158"));
       }
       controlsEl.append(createBtn(t("Stop"), false, () => Airadoro.stop()));
     } else {
       controlsEl.append(createBtn(t("Pause"), false, () => Airadoro.pause()));
       if (Airadoro.taskId) {
-        controlsEl.append(createBtn(t("Done"), true, () => Airadoro.completeFocusedTask(), "#22C55E"));
+        controlsEl.append(createBtn(t("Done"), true, () => Airadoro.completeFocusedTask(), "#30D158"));
       }
       controlsEl.append(createBtn(t("Stop"), false, () => Airadoro.stop()));
     }

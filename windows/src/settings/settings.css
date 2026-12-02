@@ -847,9 +847,9 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   font: 600 8px/1.1 var(--font);
   flex: 0 0 auto;
 }
-.ni-pill.sky { background: rgba(56, 189, 248, 0.14); color: #38bdf8; }
-.ni-pill.green { background: rgba(30, 215, 96, 0.14); color: #1ed760; }
-.ni-pill.amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+.ni-pill.sky,
+.ni-pill.green { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.85); }
+.ni-pill.amber { background: rgba(255, 214, 10, 0.14); color: rgba(255, 214, 10, 0.9); }
 
 .ni-dot {
   width: 6px;
@@ -857,10 +857,10 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   border-radius: 999px;
   flex: 0 0 auto;
 }
-.ni-dot.green { background: #1ed760; }
-.ni-dot.amber { background: #f59e0b; }
-.ni-dot.sky { background: #0ea5e9; }
-.ni-dot.emerald { background: #10b981; }
+.ni-dot.green,
+.ni-dot.emerald { background: #30d158; }
+.ni-dot.amber { background: #ffd60a; }
+.ni-dot.sky { background: rgba(255, 255, 255, 0.72); }
 
 .ni-big-num {
   font: 700 20px/1 var(--font);
@@ -888,10 +888,10 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   height: 100%;
   border-radius: 999px;
 }
-.ni-prog-fill.green { background: #1ed760; }
-.ni-prog-fill.sky { background: #0ea5e9; }
-.ni-prog-fill.emerald { background: #34d399; }
-.ni-prog-fill.emerald-dim { background: #10b981; }
+.ni-prog-fill.green,
+.ni-prog-fill.sky,
+.ni-prog-fill.emerald,
+.ni-prog-fill.emerald-dim { background: rgba(255, 255, 255, 0.78); }
 
 /* ── Weather Preview ── */
 .ni-w-row {
@@ -950,12 +950,12 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   width: 26px;
   height: 26px;
   border-radius: 6px;
-  background: linear-gradient(135deg, #1e1b4b 0%, #064e3b 100%);
-  border: 1px solid rgba(30, 215, 96, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1ed760;
+  color: #f5f5f7;
   flex: 0 0 auto;
 }
 
@@ -1052,8 +1052,8 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: rgba(14, 165, 233, 0.18);
-  color: #38bdf8;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
   display: inline-flex;
   align-items: center;
   justify-content: center;
