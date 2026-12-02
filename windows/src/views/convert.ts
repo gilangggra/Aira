@@ -290,9 +290,10 @@ export function buildConvertView(actions: ViewActions): ViewHost {
 
     if (isInstallBusy()) {
       fileNameEl.textContent = inspected?.name ?? t("Local File Converter");
+      fileMetaEl.hidden = !inspected;
       fileMetaEl.textContent = inspected
         ? `${inspected.ext ? `.${inspected.ext.toUpperCase()} · ` : ""}${formatBytes(inspected.size)}`
-        : "FFmpeg · LibreOffice · Pandoc";
+        : "";
       bodyEl.append(
         h(
           "div",
@@ -306,7 +307,8 @@ export function buildConvertView(actions: ViewActions): ViewHost {
 
     if (!src) {
       fileNameEl.textContent = t("Local File Converter");
-      fileMetaEl.textContent = "FFmpeg · LibreOffice · Pandoc";
+      fileMetaEl.textContent = "";
+      fileMetaEl.hidden = true;
       if (errorMsg) {
         bodyEl.append(
           h(
@@ -329,6 +331,7 @@ export function buildConvertView(actions: ViewActions): ViewHost {
         h(
           "div",
           { class: "conv-empty" },
+          svg(ICONS.convert, 22, { stroke: 1.5 }),
           h("div", {
             class: "conv-empty-title",
             text: t("Drop a video, audio, or document onto the island, or choose a file."),
@@ -346,6 +349,7 @@ export function buildConvertView(actions: ViewActions): ViewHost {
 
     const fallbackName = State.droppedFile?.name || src.primary.split(/[\\/]/).pop() || "file";
     fileNameEl.textContent = inspected?.name ?? fallbackName;
+    fileMetaEl.hidden = false;
     fileMetaEl.textContent = inspected
       ? `${inspected.ext ? `.${inspected.ext.toUpperCase()} · ` : ""}${formatBytes(inspected.size)}`
       : "";
@@ -495,6 +499,7 @@ export function buildConvertView(actions: ViewActions): ViewHost {
   return {
     el,
     sync() {
+      card.classList.toggle("drag-over", State.fileDragOver && State.view === "convert");
       if (State.view === "convert" && State.mode === "expanded") {
         void inspectActive(false);
       } else if (lastResult && !busyTarget) {

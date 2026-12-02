@@ -19,11 +19,13 @@ const FONT = `system-ui, "Segoe UI Variable Text", "Segoe UI", ${SCRIPT_FONTS}, 
 /** The card's inner right edge: no text runs past it. */
 const TEXT_RIGHT = USC.CARD_X + USC.CARD_W - 16;
 /** The choose buttons, as drawn and as hit areas. */
-const ASK_BTN = { x: 114, w: 168 };
-const CANCEL_BTN = { x: 290, w: 120 };
-const ASK_WITH_CONV_BTN = { x: 114, w: 158 };
-const CONV_BTN = { x: 280, w: 112 };
-const CANCEL_WITH_CONV_BTN = { x: 400, w: 100 };
+const ASK_BTN = { x: 114, w: 158 };
+const SHELF_BTN = { x: 280, w: 120 };
+const CANCEL_BTN = { x: 408, w: 100 };
+const ASK_WITH_CONV_BTN = { x: 114, w: 142 };
+const CONV_BTN = { x: 262, w: 94 };
+const SHELF_WITH_CONV_BTN = { x: 362, w: 112 };
+const CANCEL_WITH_CONV_BTN = { x: 480, w: 86 };
 /** Drop-zone chips (English keys, shown with `t()`). */
 const CHIPS = [N_("PDF"), N_("Images"), N_("Code"), N_("Docs")];
 
@@ -115,6 +117,8 @@ export interface UploadCanvasActions {
   ask(): void;
   /** Opens local file converter for the dropped file. */
   convert(): void;
+  /** Parks the dropped file in the File Shelf staging tray. */
+  shelf(): void;
   /** Secondary button. */
   cancel(): void;
 }
@@ -128,6 +132,7 @@ export class UploadCanvas {
   private overlay: HTMLElement;
   private askHit: HTMLButtonElement;
   private convertHit: HTMLButtonElement;
+  private shelfHit: HTMLButtonElement;
   private cancelHit: HTMLButtonElement;
   private sizedFor = 0;
   /** Where the drop text stops: sooner while the sessions are listed on the right. */
@@ -152,10 +157,11 @@ export class UploadCanvas {
     };
     this.askHit = mk(ASK_BTN.x, ASK_BTN.w, actions.ask);
     this.convertHit = mk(CONV_BTN.x, CONV_BTN.w, actions.convert);
+    this.shelfHit = mk(SHELF_BTN.x, SHELF_BTN.w, actions.shelf);
     this.cancelHit = mk(CANCEL_BTN.x, CANCEL_BTN.w, actions.cancel);
     this.overlay = document.createElement("div");
     this.overlay.id = "upload-overlay";
-    this.overlay.append(this.askHit, this.convertHit, this.cancelHit);
+    this.overlay.append(this.askHit, this.convertHit, this.shelfHit, this.cancelHit);
 
     this.el = document.createElement("div");
     this.el.id = "upload-layer";
@@ -187,10 +193,13 @@ export class UploadCanvas {
     if (show) {
       const convertible = isConvertibleFileName(State.droppedFile?.name ?? "");
       const askBox = convertible ? ASK_WITH_CONV_BTN : ASK_BTN;
+      const shelfBox = convertible ? SHELF_WITH_CONV_BTN : SHELF_BTN;
       const cancelBox = convertible ? CANCEL_WITH_CONV_BTN : CANCEL_BTN;
       this.askHit.style.left = `${askBox.x}px`;
       this.askHit.style.width = `${askBox.w}px`;
       this.convertHit.style.display = convertible ? "block" : "none";
+      this.shelfHit.style.left = `${shelfBox.x}px`;
+      this.shelfHit.style.width = `${shelfBox.w}px`;
       this.cancelHit.style.left = `${cancelBox.x}px`;
       this.cancelHit.style.width = `${cancelBox.w}px`;
     }
@@ -371,6 +380,7 @@ export class UploadCanvas {
 
     const convertible = isConvertibleFileName(State.droppedFile?.name ?? "");
     const askBox = convertible ? ASK_WITH_CONV_BTN : ASK_BTN;
+    const shelfBox = convertible ? SHELF_WITH_CONV_BTN : SHELF_BTN;
     const cancelBox = convertible ? CANCEL_WITH_CONV_BTN : CANCEL_BTN;
 
     ctx.fillStyle = "#F5F6F8";
@@ -386,6 +396,12 @@ export class UploadCanvas {
       const conv = fitted(ctx, t("Convert"), CONV_BTN.w - 14, 500, 12.5);
       text(ctx, conv.s, CONV_BTN.x + CONV_BTN.w / 2, 126, conv.font, "#F5F6F8", "center");
     }
+
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    rr(ctx, shelfBox.x, 113, shelfBox.w, 26, 13);
+    ctx.fill();
+    const shelf = fitted(ctx, t("Park in Shelf"), shelfBox.w - 14, 500, 12);
+    text(ctx, shelf.s, shelfBox.x + shelfBox.w / 2, 126, shelf.font, "#F5F6F8", "center");
 
     ctx.fillStyle = "rgba(255,255,255,0.09)";
     rr(ctx, cancelBox.x, 113, cancelBox.w, 26, 13);

@@ -6,6 +6,7 @@
 
 import { h, clear } from "./dom";
 import { isConvertibleFileName } from "../core/converter";
+import { FileShelf } from "../core/shelf";
 import { State } from "../core/state";
 import type { ViewActions, ViewHost } from "./views";
 import { N_, t, tl } from "../i18n/i18n";
@@ -101,6 +102,15 @@ export function buildChoose(actions: ViewActions): ViewHost {
     text: tl("Convert"),
     onclick: () => actions.setView("convert"),
   });
+  const shelfBtn = h("button", {
+    class: "btn secondary",
+    text: tl("Park in Shelf"),
+    onclick: () => {
+      const p = State.droppedOriginalPath ?? State.droppedFile?.path;
+      if (p) void FileShelf.addPaths([p]);
+      actions.setView("shelf");
+    },
+  });
   const row = h(
     "div",
     { class: "actions" },
@@ -110,6 +120,7 @@ export function buildChoose(actions: ViewActions): ViewHost {
       onclick: () => actions.setView("prompt"),
     }),
     convertBtn,
+    shelfBtn,
     h("button", {
       class: "btn secondary",
       text: tl("Cancel"),
