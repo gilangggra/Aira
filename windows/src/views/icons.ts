@@ -114,4 +114,16 @@ export const ICONS = {
   shelf: "M4 13h4.2l1.4 2h4.8l1.4-2H20M4 13v4.5A2 2 0 0 0 6 19.5h12a2 2 0 0 0 2-2V13M5.5 13l1.3-6.2A2 2 0 0 1 8.75 5.2h6.5a2 2 0 0 1 1.95 1.6L18.5 13",
   flip: "M12 4v16M8.5 7.5 4.5 12l4 4.5M15.5 7.5l4 4.5-4 4.5",
   micOff: "M4 4l16 16M9.2 9.2v2a2.8 2.8 0 0 0 4.8 2M9.5 5A2.8 2.8 0 0 1 14.8 6.3v3.5M7 11.2a5 5 0 0 0 7.6 4.2M12 16.2v4.3M9 20.5h6",
+  // paperplane (stroked) — Send to Phone
+  send: "M21 3.5 10 14.5M21 3.5 14 20.5 10 14.5 3.5 10.5 21 3.5z",
+  // iphone (stroked)
+  phone: "M7.5 3.2h9a1.5 1.5 0 0 1 1.5 1.5v14.6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.3V4.7a1.5 1.5 0 0 1 1.5-1.5zM10.5 17.6h3",
+  // laptopcomputer (stroked)
+  laptop: "M4.5 6.5A1.5 1.5 0 0 1 6 5h12a1.5 1.5 0 0 1 1.5 1.5v8.5h-15V6.5zM2.5 16.8h19",
+  // qrcode (stroked)
+  qrcode: "M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm11.5 0v2.5H18V14h2.5v4.5H17v2.5h-3v-4.5h-1.5V14h3z",
+  // arrow.right (stroked)
+  arrowRight: "M5 12h14M13.5 6.5 19 12l-5.5 5.5",
+  // spotify-style soundwave arcs (stroked)
+  spotifyBadge: "M6.5 9.6c3.4-.9 7.8-.6 11 .9M7.4 12.8c2.9-.7 6.5-.5 9.2.8M8.3 15.8c2.3-.5 5.1-.4 7.3.6",
 } as const;

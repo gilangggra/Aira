@@ -13,6 +13,7 @@ import {
   type ConverterToolInfo,
   type ToolInstallStep,
 } from "../core/converter";
+import { FileShelf } from "../core/shelf";
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
 import { N_, t, tl } from "../i18n/i18n";
@@ -49,16 +50,14 @@ function optionLabel(opt: ConvertOption, ext: string): string {
 }
 
 export function buildConvertView(actions: ViewActions): ViewHost {
-  const fileNameEl = h("div", { class: "conv-file-name" });
-  const fileMetaEl = h("div", { class: "conv-file-meta" });
   const pickBtn = h(
     "button",
     {
       type: "button",
-      class: "conv-pick-btn",
+      class: "send-pill-tab conv-pick-btn",
       onclick: () => void pickFile(),
     },
-    svg(ICONS.folder, 11),
+    svg(ICONS.folder, 10),
     h("span", { text: tl("Choose file…") }),
   );
   const clearBtn = h(
@@ -74,25 +73,45 @@ export function buildConvertView(actions: ViewActions): ViewHost {
         clearFile();
       },
     },
-    svg(ICONS.xmark, 11, { stroke: 2 }),
+    svg(ICONS.xmark, 10, { stroke: 2 }),
   );
   const toolsRow = h("div", { class: "conv-tools" });
-  const bodyEl = h("div", { class: "conv-body" });
+  const sourceBodyEl = h("div", { class: "send-pane-body conv-source-body" });
+  const rightHeadLbl = h("span", { class: "send-pane-lbl", text: tl("Target format") });
+  const bodyEl = h("div", { class: "send-pane-body conv-body" });
+  const midArrowEl = h("div", { class: "conv-mid-arrow" }, svg(ICONS.arrowRight, 14, { stroke: 2 }));
+
+  const leftPane = h(
+    "div",
+    { class: "send-pane conv-pane" },
+    h(
+      "div",
+      { class: "send-pane-head" },
+      h("span", { class: "send-pane-lbl", text: tl("File") }),
+      h("div", { class: "send-pane-pills" }, pickBtn, clearBtn),
+    ),
+    sourceBodyEl,
+  );
+
+  const rightPane = h(
+    "div",
+    { class: "send-pane conv-pane" },
+    h("div", { class: "send-pane-head" }, rightHeadLbl),
+    bodyEl,
+  );
 
   const card = h(
     "div",
-    { class: "card conv-card" },
+    { class: "card conv-card conv-split-card" },
     h(
       "div",
-      { class: "conv-head" },
-      h("div", { class: "conv-file-info" }, fileNameEl, fileMetaEl),
+      { class: "conv-tools-bar" },
+      h("span", { class: "conv-tools-title", text: tl("Local File Converter") }),
       toolsRow,
-      pickBtn,
-      clearBtn,
     ),
-    bodyEl,
+    h("div", { class: "send-split conv-split" }, leftPane, midArrowEl, rightPane),
   );
-  const el = h("div", { class: "view" }, card);
+  const el = h("div", { class: "view conv-view" }, card);
 
   let inspectedPath: string | null = null;
   let inspected: ConvertInspect | null = null;
@@ -282,18 +301,61 @@ export function buildConvertView(actions: ViewActions): ViewHost {
     }
   }
 
+  function renderSourcePane(src: { primary: string; fallback: string | null } | null) {
+    clear(sourceBodyEl);
+    if (!src) {
+      sourceBodyEl.append(
+        h(
+          "button",
+          {
+            type: "button",
+            class: "send-dropzone conv-empty",
+            onclick: () => void pickFile(),
+          },
+          svg(ICONS.convert, 20, { stroke: 1.5 }),
+          h("div", {
+            class: "conv-empty-title",
+            text: t("Drop a video, audio, or document onto the island, or choose a file."),
+          }),
+        ),
+      );
+      return;
+    }
+
+    const fallbackName = State.droppedFile?.name || src.primary.split(/[\\/]/).pop() || "file";
+    const ext = (inspected?.ext || fallbackName.split(".").pop() || "file").toUpperCase();
+    const meta = inspected
+      ? `${ext ? `.${ext} · ` : ""}${formatBytes(inspected.size)}`
+      : t("Inspecting file…");
+
+    sourceBodyEl.append(
+      h(
+        "div",
+        { class: "conv-source-card" },
+        h("div", { class: "conv-source-ext", text: ext.slice(0, 6) }),
+        h("div", { class: "conv-file-name", text: inspected?.name ?? fallbackName }),
+        h("div", { class: "conv-file-meta", text: meta }),
+      ),
+    );
+  }
+
   function render() {
     renderTools();
     clear(bodyEl);
+    clear(midArrowEl);
+    midArrowEl.classList.toggle("busy", !!busyTarget || isInstallBusy());
+    midArrowEl.append(
+      busyTarget || isInstallBusy()
+        ? h("span", { class: "conv-spinner" })
+        : svg(ICONS.arrowRight, 13, { stroke: 2 }),
+    );
+
     const src = activeSourcePath();
     clearBtn.style.display = src && !busyTarget && !isInstallBusy() ? "" : "none";
+    renderSourcePane(src);
+    rightHeadLbl.textContent = lastResult ? t("Done") : t("Target format");
 
     if (isInstallBusy()) {
-      fileNameEl.textContent = inspected?.name ?? t("Local File Converter");
-      fileMetaEl.hidden = !inspected;
-      fileMetaEl.textContent = inspected
-        ? `${inspected.ext ? `.${inspected.ext.toUpperCase()} · ` : ""}${formatBytes(inspected.size)}`
-        : "";
       bodyEl.append(
         h(
           "div",
@@ -306,9 +368,6 @@ export function buildConvertView(actions: ViewActions): ViewHost {
     }
 
     if (!src) {
-      fileNameEl.textContent = t("Local File Converter");
-      fileMetaEl.textContent = "";
-      fileMetaEl.hidden = true;
       if (errorMsg) {
         bodyEl.append(
           h(
@@ -330,15 +389,8 @@ export function buildConvertView(actions: ViewActions): ViewHost {
       bodyEl.append(
         h(
           "div",
-          { class: "conv-empty" },
-          svg(ICONS.convert, 22, { stroke: 1.5 }),
-          h("div", {
-            class: "conv-empty-title",
-            text: t("Drop a video, audio, or document onto the island, or choose a file."),
-          }),
-          h(
-            "div",
-            { class: "conv-empty-caps" },
+          { class: "conv-caps-box" },
+          h("div", { class: "conv-empty-caps" },
             h("span", { class: "conv-cap", text: "FFmpeg · MP4 · MP3 · GIF" }),
             h("span", { class: "conv-cap", text: "LibreOffice & Pandoc · DOCX · XLSX · PPTX · EPUB · MD · PDF" }),
           ),
@@ -346,13 +398,6 @@ export function buildConvertView(actions: ViewActions): ViewHost {
       );
       return;
     }
-
-    const fallbackName = State.droppedFile?.name || src.primary.split(/[\\/]/).pop() || "file";
-    fileNameEl.textContent = inspected?.name ?? fallbackName;
-    fileMetaEl.hidden = false;
-    fileMetaEl.textContent = inspected
-      ? `${inspected.ext ? `.${inspected.ext.toUpperCase()} · ` : ""}${formatBytes(inspected.size)}`
-      : "";
 
     if (loading) {
       bodyEl.append(h("div", { class: "conv-status", text: t("Inspecting file…") }));
@@ -377,6 +422,7 @@ export function buildConvertView(actions: ViewActions): ViewHost {
     }
 
     if (lastResult) {
+      const out = lastResult;
       bodyEl.append(
         h(
           "div",
@@ -385,11 +431,11 @@ export function buildConvertView(actions: ViewActions): ViewHost {
             "div",
             { class: "conv-done-head" },
             h("span", { class: "conv-done-check" }, svg(ICONS.check, 12, { stroke: 2.5 })),
-            h("span", { class: "conv-done-name", text: lastResult.outputName }),
+            h("span", { class: "conv-done-name", text: out.outputName }),
           ),
           h("div", {
             class: "conv-done-meta",
-            text: `${formatBytes(lastResult.size)} · ${lastResult.engine} · ${(lastResult.durationMs / 1000).toFixed(1)}s`,
+            text: `${formatBytes(out.size)} · ${out.engine} · ${(out.durationMs / 1000).toFixed(1)}s`,
           }),
           h(
             "div",
@@ -398,17 +444,37 @@ export function buildConvertView(actions: ViewActions): ViewHost {
               type: "button",
               class: "btn primary",
               text: tl("Show in folder"),
-              onclick: () => void Bridge.converterRevealOutput(lastResult!.outputPath),
+              onclick: () => void Bridge.converterRevealOutput(out.outputPath),
             }),
             h("button", {
               type: "button",
               class: "btn secondary",
-              text: tl("Done"),
+              text: tl("Copy path"),
               onclick: () => {
                 actions.blip();
-                clearFile();
+                void navigator.clipboard?.writeText(out.outputPath);
               },
             }),
+            h("button", {
+              type: "button",
+              class: "btn secondary",
+              text: tl("Save to Shelf"),
+              onclick: () => {
+                actions.blip();
+                void FileShelf.addPaths([out.outputPath]);
+              },
+            }),
+            actions.sendFileToChat
+              ? h("button", {
+                type: "button",
+                class: "btn secondary",
+                text: tl("Ask AI"),
+                onclick: () => {
+                  actions.blip();
+                  actions.sendFileToChat?.(out.outputName, out.outputPath);
+                },
+              })
+              : null,
             h("button", {
               type: "button",
               class: "btn secondary",

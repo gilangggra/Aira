@@ -27,6 +27,7 @@ mod camera;
 mod island;
 mod launch;
 mod local_chat;
+mod localsend;
 mod log;
 mod lyrics;
 mod mail;
@@ -1080,6 +1081,14 @@ pub fn run() {
             shelf::shelf_reveal_file,
             shelf::shelf_copy_files,
             shelf::shelf_zip_files,
+            shelf::shelf_read_thumb_data_url,
+            localsend::localsend_discover,
+            localsend::localsend_self_info,
+            localsend::localsend_probe_ip,
+            localsend::localsend_send_files,
+            localsend::localsend_start_qr,
+            localsend::localsend_stop_qr,
+            localsend::localsend_qr_status,
             desktop::desktop_mochi_info,
             desktop::desktop_mochi_pick_up,
             desktop::desktop_mochi_carry,

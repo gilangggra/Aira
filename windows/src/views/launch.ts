@@ -1,53 +1,63 @@
-// The island's "New Claude Code session" card — port of LaunchView in
-// SessionLauncher.swift: Mochi on the left, the project, what Claude should do.
-// Rust opens the terminal (src-tauri/src/launch.rs); the session then shows in
-// the island through the hooks like any other.
-//
-// The Mac's project menu is a native menu; the island is a fixed-height
-// webview, so here the projects open in the card itself, in place of the text
-// field, the way the chat's model picker opens in the chat.
+// Agents tab — pure Antigravity IDE-style single composer.
 
-import { h, svg, clear } from "./dom";
+import { clear, h, svg } from "./dom";
 import { ICONS } from "./icons";
 import { Bridge } from "../core/bridge";
 import { Launch, projectName } from "../core/launch";
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
-import { washRGBA } from "../core/layout";
 import type { ViewActions, ViewHost } from "./views";
-import { t, tl } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 
 export function buildLaunch(actions: ViewActions): ViewHost {
-  const title = h("div", { class: "launch-title", text: tl("New Claude Code session") });
+  const plusBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "ag-tool-ico",
+      title: t("Choose a folder…"),
+      onclick: () => {
+        actions.blip();
+        void chooseFolder();
+      },
+    },
+    svg(ICONS.plus, 14),
+  );
+
   const projectLabel = h("span", { class: "launch-project-name" });
   const projectBtn = h(
     "button",
-    { class: "launch-project" },
-    svg(ICONS.folder, 10),
+    { class: "launch-project ag-project-chip" },
+    svg(ICONS.folder, 12),
     projectLabel,
-    svg(ICONS.chevronDown, 8, { stroke: 2.4 }),
+    svg(ICONS.chevronDown, 9, { stroke: 2 }),
   );
+
   const input = h("input", {
     type: "text",
-    class: "chat-input",
+    class: "chat-input ag-composer-input",
     placeholder: t("What should Claude do?"),
     spellcheck: "false",
   }) as HTMLInputElement;
-  const send = h("button", { class: "send-btn launch-send" }, svg(ICONS.arrowUp, 11)) as HTMLButtonElement;
-  const bar = h("div", { class: "chat-bar launch-bar" }, input, send);
+
+  const send = h(
+    "button",
+    { type: "button", class: "send-btn launch-send ag-send-btn" },
+    svg(ICONS.arrowRight, 13, { stroke: 2.1 }),
+  ) as HTMLButtonElement;
+
+  const bottomTools = h(
+    "div",
+    { class: "ag-composer-tools" },
+    h("div", { class: "ag-tools-left" }, plusBtn, projectBtn),
+    send,
+  );
+
+  const bar = h("div", { class: "launch-bar ag-composer-bar" }, input, bottomTools);
   const hint = h("div", { class: "launch-hint" });
   const menu = h("div", { class: "launch-menu picker-list" });
-  const body = h(
-    "div",
-    { class: "stack launch-body" },
-    h("div", { class: "launch-head" }, title, projectBtn),
-    bar,
-    hint,
-    menu,
-  );
-  const card = h("div", { class: "card wash launch-card" }, body);
-  card.style.setProperty("--wash", washRGBA("indigo"));
-  const el = h("div", { class: "view" }, card);
+  const launchBody = h("div", { class: "launch-body ag-composer" }, bar, hint, menu);
+  const el = h("div", { class: "view agents-view" }, launchBody);
 
   let failed = false;
   let menuOpen = false;
@@ -55,7 +65,7 @@ export function buildLaunch(actions: ViewActions): ViewHost {
 
   function setMenu(open: boolean) {
     menuOpen = open;
-    body.classList.toggle("choosing", open);
+    launchBody.classList.toggle("choosing", open);
     if (open) drawMenu();
     else window.setTimeout(() => input.focus(), 0);
     sync();
@@ -126,7 +136,10 @@ export function buildLaunch(actions: ViewActions): ViewHost {
     setMenu(!menuOpen);
   });
   send.addEventListener("click", () => void start());
-  input.addEventListener("input", () => actions.holdOpen(input.value.trim().length > 0));
+  input.addEventListener("input", () => {
+    actions.holdOpen(input.value.trim().length > 0);
+    send.classList.toggle("ready", input.value.trim().length > 0 && Launch.folder != null);
+  });
   input.addEventListener("keydown", (e) => {
     const key = (e as KeyboardEvent).key;
     if (key === "Enter") {
@@ -142,8 +155,14 @@ export function buildLaunch(actions: ViewActions): ViewHost {
     projectBtn.title = folder ?? "";
     projectBtn.classList.toggle("open", menuOpen);
     send.disabled = folder == null;
-    hint.textContent = failed ? t("Couldn't open the terminal in this folder.") : t("Opens your terminal in the project, with Claude Code and your words.");
+    send.classList.toggle("ready", input.value.trim().length > 0 && folder != null);
+    const hintMsg = failed
+      ? t("Couldn't open the terminal in this folder.")
+      : t("Opens your terminal in the project, with Claude Code and your words.");
+    hint.textContent = hintMsg;
+    hint.hidden = !failed;
     hint.classList.toggle("is-failed", failed);
+    bar.title = hintMsg;
   }
 
   return {
@@ -155,7 +174,7 @@ export function buildLaunch(actions: ViewActions): ViewHost {
       failed = false;
       if (menuOpen) {
         menuOpen = false;
-        body.classList.remove("choosing");
+        launchBody.classList.remove("choosing");
       }
       sync();
       input.focus();

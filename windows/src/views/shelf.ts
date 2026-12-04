@@ -1,8 +1,9 @@
-// File Shelf (Dropover-style staging tray) view for the expanded island.
-// Parks dropped or picked files in a temporary tray for quick Copy (CF_HDROP),
-// Zip bundling, Explorer reveal, or sending to AI Chat.
+// File Shelf (Dropover & Sora-style staging tray): horizontal preview tile cards,
+// CF_HDROP clipboard copy for pasting files anywhere, Zip bundling, Explorer reveal,
+// AI Chat handoff, and 1-click Send to Phone (LocalSend / QR).
 
-import { Bridge, IS_TAURI } from "../core/bridge";
+import { Bridge, IS_TAURI, loadThumbDataUrl } from "../core/bridge";
+import { SendQueue, shelfItemsToSendFiles } from "../core/send";
 import { FileShelf, formatShelfSize, shelfFileCategory, type ShelfItem } from "../core/shelf";
 import { State } from "../core/state";
 import { t, tl } from "../i18n/i18n";
@@ -64,7 +65,7 @@ export function buildShelfView(actions: ViewActions): ViewHost {
     h("div", { class: "shelf-head-acts" }, addBtn, clearBtn),
   );
 
-  const listEl = h("div", { class: "shelf-list" });
+  const listEl = h("div", { class: "shelf-tile-grid" });
 
   const copyAllBtn = h("button", {
     type: "button",
@@ -100,16 +101,56 @@ export function buildShelfView(actions: ViewActions): ViewHost {
     },
   }) as HTMLButtonElement;
 
+  const sendAllBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "shelf-action-btn send",
+      onclick: () => {
+        actions.blip();
+        if (FileShelf.items.length === 0) return;
+        SendQueue.setFiles(shelfItemsToSendFiles(FileShelf.items));
+        actions.setView("send");
+      },
+    },
+    svg(ICONS.send, 11, { stroke: 1.8 }),
+    h("span", { text: tl("Send to Phone") }),
+  ) as HTMLButtonElement;
+
   const feedbackEl = h("span", { class: "shelf-feedback" });
-  const footerEl = h("div", { class: "shelf-footer" }, copyAllBtn, zipAllBtn, feedbackEl);
+  const footerEl = h("div", { class: "shelf-footer" }, copyAllBtn, zipAllBtn, sendAllBtn, feedbackEl);
   const shell = h("div", { class: "shelf-shell" }, toolbar, listEl, footerEl);
   const el = h("div", { class: "view shelf-view" }, shell);
 
+  function renderTileVisual(item: ShelfItem, cat: ReturnType<typeof shelfFileCategory>): HTMLElement {
+    if (cat === "media") {
+      return h(
+        "div",
+        { class: `shelf-tile-thumb ${cat}` },
+        h("span", { class: "shelf-media-play" }, svg(ICONS.play, 13)),
+        h("span", { class: "shelf-ext-pill", text: item.ext ? item.ext.toUpperCase() : "MEDIA" }),
+      );
+    }
+    const thumb = h(
+      "div",
+      { class: `shelf-tile-thumb ${cat}` },
+      svg(cat === "code" ? ICONS.terminal : ICONS.doc, 22, { stroke: 1.5 }),
+      h("span", { class: "shelf-ext-pill", text: item.ext ? item.ext.toUpperCase() : CAT_LABELS[cat] }),
+    );
+    if (cat === "image") {
+      void loadThumbDataUrl(item.path).then((url) => {
+        if (!url || !thumb.isConnected) return;
+        clear(thumb);
+        thumb.className = "shelf-tile-thumb has-img";
+        thumb.append(h("img", { src: url, alt: item.name }));
+      });
+    }
+    return thumb;
+  }
+
   function renderItem(item: ShelfItem): HTMLElement {
     const cat = shelfFileCategory(item.ext);
-    const badge = h("span", { class: `shelf-cat ${cat}`, text: CAT_LABELS[cat] });
-    const subParts = [formatShelfSize(item.size)];
-    if (item.ext) subParts.push(item.ext.toUpperCase());
+    const visual = renderTileVisual(item, cat);
 
     const copyBtn = h(
       "button",
@@ -130,6 +171,22 @@ export function buildShelfView(actions: ViewActions): ViewHost {
         },
       },
       svg(ICONS.clipboard, 10, { stroke: 1.8 }),
+    );
+
+    const sendBtn = h(
+      "button",
+      {
+        type: "button",
+        class: "clip-act",
+        title: tl("Send to Phone"),
+        onclick: (e: Event) => {
+          e.stopPropagation();
+          actions.blip();
+          SendQueue.setFiles(shelfItemsToSendFiles([item]));
+          actions.setView("send");
+        },
+      },
+      svg(ICONS.send, 10, { stroke: 1.8 }),
     );
 
     const revealBtn = h(
@@ -166,7 +223,7 @@ export function buildShelfView(actions: ViewActions): ViewHost {
       "button",
       {
         type: "button",
-        class: "clip-act del",
+        class: "shelf-tile-rm",
         title: tl("Remove"),
         onclick: (e: Event) => {
           e.stopPropagation();
@@ -174,13 +231,13 @@ export function buildShelfView(actions: ViewActions): ViewHost {
           FileShelf.remove(item.id);
         },
       },
-      svg(ICONS.xmark, 10),
+      svg(ICONS.xmark, 9),
     );
 
     return h(
       "div",
       {
-        class: "shelf-item",
+        class: "shelf-tile",
         title: item.path,
         onclick: async () => {
           actions.blip();
@@ -193,14 +250,15 @@ export function buildShelfView(actions: ViewActions): ViewHost {
           }
         },
       },
-      badge,
+      delBtn,
+      visual,
       h(
         "div",
-        { class: "shelf-main" },
+        { class: "shelf-tile-meta" },
         h("div", { class: "shelf-name", text: item.name }),
-        h("div", { class: "shelf-sub", text: subParts.join(" · ") }),
+        h("div", { class: "shelf-sub", text: formatShelfSize(item.size) }),
       ),
-      h("div", { class: "clip-actions" }, copyBtn, revealBtn, chatBtn, delBtn),
+      h("div", { class: "shelf-tile-acts" }, copyBtn, sendBtn, revealBtn, chatBtn),
     );
   }
 
@@ -209,6 +267,7 @@ export function buildShelfView(actions: ViewActions): ViewHost {
     footerEl.hidden = empty && !feedbackText;
     copyAllBtn.disabled = empty;
     zipAllBtn.disabled = empty;
+    sendAllBtn.disabled = empty;
     clearBtn.disabled = empty;
     countBadge.textContent = `${FileShelf.items.length}`;
     countBadge.hidden = empty;

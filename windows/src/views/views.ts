@@ -9,7 +9,7 @@ import { State, type AgentTask } from "../core/state";
 import { formatFriendlyError } from "../core/errors";
 import { washRGBA, type BotEmoteName, type IslandViewName, type Wash } from "../core/layout";
 import { loadAgendaTasks, pendingCountForDate } from "../core/agenda";
-import { dayKey } from "../core/calendar";
+import { dayKey, monthDays } from "../core/calendar";
 import { buildPrompt } from "./chat";
 import { buildChoose, buildUpload, buildUploading } from "./upload";
 import { renderIntegrationCard, type IntegrationCardHooks } from "./integrations";
@@ -30,19 +30,28 @@ import { buildAgendaView, buildReminderView } from "./agenda";
 import { buildCameraView } from "./camera";
 import { buildClipboardView } from "./clipboard";
 import { buildShelfView } from "./shelf";
+import { buildSendView } from "./send";
 import { buildConvertView } from "./convert";
 import { buildWeatherView } from "./weather";
-import { buildSpotifyCard, buildMusicView, togglePlay } from "./spotify";
-import { SPOTIFY_ID, Spotify, currentArtwork, spotifyPosition } from "../core/spotify";
-import { SpotifyLyrics, activeLyricLine } from "../core/lyrics";
+import { buildMiniWeatherIcon } from "./weather-art";
+import { buildSpotifyCard, buildMusicView } from "./spotify";
+import { SPOTIFY_ID, Spotify } from "../core/spotify";
 import { buildWhatsAppCard } from "./whatsapp";
 import { WHATSAPP_ID } from "../core/whatsapp";
 import { MAIL_ID, type MailCardData } from "../core/mail";
 import { buildMailCard } from "./mail";
 import { buildAiradoroView } from "./airadoro";
-import { AIRADORO_ID, AiradoroEngine } from "../core/airadoro";
+import {
+  AIRADORO_ID,
+  AIRADORO_STORAGE_WORK,
+  AiradoroEngine,
+  DEFAULT_WORK_MINUTES,
+  getAiradoroConfig,
+  loadStoredMinutes,
+  saveStoredMinutes,
+} from "../core/airadoro";
 import { Airadoro } from "../island/airadoro";
-import { Weather, formatTemp } from "../core/weather";
+import { Weather, aqiInfo, formatTemp, wmoCondition } from "../core/weather";
 import type { Outfit, OutfitSelection } from "../mochi/wardrobe";
 import { N_, language, t, tl, type Msg } from "../i18n/i18n";
 import type { ViewCommand } from "../island/shortcuts";
@@ -180,7 +189,31 @@ export function buildHeader(actions: ViewActions): ViewHeader {
   const planPills = h("div", { class: "plan-pills" }, claudePill.el, codexPill.el);
   let codexShown = false;
 
-  const headerActions = h("div", { class: "header-actions" }, planPills, topAgentDot, topClock);
+  const gearBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "dock-icon-btn header-util-btn",
+      title: tl("Settings"),
+      onclick: () => {
+        actions.blip();
+        actions.openSettingsWindow();
+      },
+    },
+    svg(ICONS.gearLine, 14, { stroke: 1.7 }),
+  );
+  const soundBtn = h(
+    "button",
+    { type: "button", class: "dock-icon-btn header-util-btn", title: tl("Mute"), onclick: () => actions.toggleSound() },
+    svg(ICONS.speakerLine, 14, { stroke: 1.7 }),
+  );
+  const closeBtn = h(
+    "button",
+    { type: "button", class: "dock-icon-btn close", title: tl("Close"), onclick: () => actions.collapse() },
+    svg(ICONS.xmark, 14),
+  );
+
+  const headerActions = h("div", { class: "header-actions" }, planPills, topAgentDot, topClock, soundBtn, gearBtn);
   const el = h("div", { id: "header" }, topLeftBtn, topCenterSpacer, headerActions);
 
   // ── Bottom frosted dock bar ─────────────────────────────────────────────────
@@ -217,7 +250,6 @@ export function buildHeader(actions: ViewActions): ViewHeader {
   const dockHome = dockTab(ICONS.house, tl("Home"), () => go("overview"));
   const dockMusic = dockTab(ICONS.musicNote, tl("Music"), () => go("music"));
   const dockWeather = dockTab(ICONS.cloudSun, tl("Weather"), () => go("weather"));
-  const dockLaunch = dockTab(ICONS.terminal, tl("Agents"), () => go("launch"));
   const dockClips = dockTab(ICONS.clipboard, tl("Clips"), () => go("clipboard"));
   const dockNotes = dockTab(ICONS.calendar, tl("Notes"), () => go("agenda"), "tab-agenda");
   dockNotes.append(h("i", { class: "tab-dot" }));
@@ -225,36 +257,13 @@ export function buildHeader(actions: ViewActions): ViewHeader {
   const dockConvert = dockTab(ICONS.convert, tl("Convert"), () => go("convert"));
   const dockCamera = dockTab(ICONS.camera, tl("Camera"), () => go("camera"));
   const dockShelf = dockTab(ICONS.shelf, tl("Shelf"), () => go("shelf"));
-
-  const gearBtn = h(
-    "button",
-    {
-      type: "button",
-      class: "dock-icon-btn",
-      title: tl("Settings"),
-      onclick: () => {
-        actions.blip();
-        actions.openSettingsWindow();
-      },
-    },
-    svg(ICONS.gearLine, 16, { stroke: 1.7 }),
-  );
-  const soundBtn = h(
-    "button",
-    { type: "button", class: "dock-icon-btn", title: tl("Mute"), onclick: () => actions.toggleSound() },
-    svg(ICONS.speakerLine, 16, { stroke: 1.7 }),
-  );
-  const closeBtn = h(
-    "button",
-    { type: "button", class: "dock-icon-btn close", title: tl("Close"), onclick: () => actions.collapse() },
-    svg(ICONS.xmark, 14),
-  );
+  const dockSend = dockTab(ICONS.send, tl("Send"), () => go("send"));
 
   const dockEl = h(
     "div",
     { id: "dock" },
-    h("div", { class: "dock-tabs" }, dockPlus, dockHome, dockChat, dockMusic, dockWeather, dockLaunch, dockClips, dockShelf, dockNotes, dockMail, dockConvert, dockCamera),
-    h("div", { class: "dock-actions" }, soundBtn, gearBtn, closeBtn),
+    h("div", { class: "dock-tabs" }, dockPlus, dockHome, dockChat, dockMusic, dockWeather, dockClips, dockShelf, dockSend, dockNotes, dockMail, dockConvert, dockCamera),
+    h("div", { class: "dock-actions" }, closeBtn),
   );
 
   return {
@@ -290,7 +299,6 @@ export function buildHeader(actions: ViewActions): ViewHeader {
       const weatherDockOn = State.settings.compactWeather !== false;
       const uploadOn = State.settings.featureUpload !== false;
       const chatOn = State.settings.featureChat !== false;
-      const agentsOn = State.settings.featureAgents !== false;
       const clipsOn = State.settings.featureClipboard !== false;
       const mailOn = State.settings.featureMail !== false;
       const convertOn = State.settings.featureConvert !== false;
@@ -299,7 +307,6 @@ export function buildHeader(actions: ViewActions): ViewHeader {
       dockChat.style.display = chatOn ? "" : "none";
       dockMusic.style.display = musicOn ? "" : "none";
       dockWeather.style.display = weatherDockOn ? "" : "none";
-      dockLaunch.style.display = agentsOn ? "" : "none";
       dockClips.style.display = clipsOn ? "" : "none";
       dockNotes.style.display = agendaOn ? "" : "none";
       dockMail.style.display = mailOn ? "" : "none";
@@ -308,24 +315,24 @@ export function buildHeader(actions: ViewActions): ViewHeader {
 
       dockPlus.classList.toggle("on", v === "upload");
       dockHome.classList.toggle("on", v === "overview" || v === "empty");
-      dockChat.classList.toggle("on", v === "prompt");
+      dockChat.classList.toggle("on", v === "prompt" || v === "launch");
       dockMusic.classList.toggle("on", v === "music");
       dockWeather.classList.toggle("on", v === "weather");
-      dockLaunch.classList.toggle("on", v === "launch");
       dockClips.classList.toggle("on", v === "clipboard");
       dockNotes.classList.toggle("on", v === "agenda");
       dockMail.classList.toggle("on", v === "mail");
       dockConvert.classList.toggle("on", v === "convert");
       dockCamera.classList.toggle("on", v === "camera");
       dockShelf.classList.toggle("on", v === "shelf");
+      dockSend.classList.toggle("on", v === "send");
 
       const todayPending = agendaOn ? pendingCountForDate(loadAgendaTasks(), dayKey(now)) : 0;
       dockNotes.classList.toggle("has-pending", todayPending > 0);
       gearBtn.classList.toggle("on", v === "settings");
       clear(gearBtn);
-      gearBtn.append(v === "settings" ? svg(ICONS.gearFill, 16) : svg(ICONS.gearLine, 16, { stroke: 1.7 }));
+      gearBtn.append(v === "settings" ? svg(ICONS.gearFill, 14) : svg(ICONS.gearLine, 14, { stroke: 1.7 }));
       clear(soundBtn);
-      soundBtn.append(svg(State.settings.soundEnabled ? ICONS.speakerLine : ICONS.speakerSlashLine, 16, { stroke: 1.7 }));
+      soundBtn.append(svg(State.settings.soundEnabled ? ICONS.speakerLine : ICONS.speakerSlashLine, 14, { stroke: 1.7 }));
       closeBtn.style.display = State.pendingApproval ? "none" : "";
       syncPlanPills();
       el.style.opacity = v === "confused" ? "0" : "1";
@@ -348,7 +355,7 @@ export function buildHeader(actions: ViewActions): ViewHeader {
   }
 }
 
-// ── Shared Home Dashboard (Hero Clock + 3 Frosted Cards) ─────────────────────
+// ── Shared Home Dashboard (Weather + Mini Calendar + Focus Dial) ──────────────
 
 interface DashHost {
   el: HTMLElement;
@@ -359,93 +366,303 @@ function buildHomeDashboard(
   actions: ViewActions,
   openTaskDetail: (taskId: string) => void,
 ): DashHost {
+  const SVG_NS = "http://www.w3.org/2000/svg";
   const clockEl = h("div", { class: "dash-clock" });
   const dateSubEl = h("div", { class: "dash-date-sub" });
   const agentsRow = h("div", { class: "dash-agents" });
 
-  // Card 1: Jobs today (Tasks + Active Agents indicator)
-  const jobsCount = h("div", { class: "dash-jobs-num", text: "0" });
-  const jobsBadge = h("span", { class: "dash-jobs-badge" });
-  const jobsCard = h(
+  // ── Column 1: Weather Card ────────────────────────────────────────────────
+  const weatherOrb = h("div", { class: "dash-w-orb" });
+  const weatherCity = h("span", { class: "dash-w-city", text: t("Weather") });
+  const weatherCityBtn = h(
     "button",
     {
       type: "button",
-      class: "dash-card dash-jobs",
+      class: "dash-w-city-btn",
+      onclick: (e: Event) => {
+        e.stopPropagation();
+        actions.blip();
+        actions.setView("weather");
+      },
+    },
+    weatherCity,
+    svg(ICONS.chevronDown, 9, { stroke: 2 }),
+  );
+  const weatherFeels = h("span", { class: "dash-w-val", text: "--" });
+  const weatherHum = h("span", { class: "dash-w-val", text: "--" });
+  const weatherBadge = h("span", { class: "dash-w-badge" });
+  const weatherCond = h("div", { class: "dash-w-cond", text: t("Loading…") });
+  const weatherTemp = h("div", { class: "dash-w-temp", text: "--°" });
+
+  const weatherCard = h(
+    "div",
+    {
+      class: "dash-col dash-w-col",
+      onclick: () => {
+        actions.blip();
+        actions.setView("weather");
+      },
+    },
+    h("div", { class: "dash-w-top" }, weatherOrb, weatherCityBtn),
+    h(
+      "div",
+      { class: "dash-w-bottom" },
+      h(
+        "div",
+        { class: "dash-w-metrics" },
+        h("div", { class: "dash-w-metric" }, h("span", { class: "dash-w-lbl", text: t("Feels like") }), weatherFeels),
+        h("div", { class: "dash-w-metric" }, h("span", { class: "dash-w-lbl", text: t("Humidity") }), weatherHum),
+      ),
+      h("div", { class: "dash-w-hero" }, weatherBadge, weatherCond, weatherTemp),
+    ),
+  );
+
+  // ── Column 2: Mini Interactive Calendar Card ──────────────────────────────
+  let calMonth = new Date();
+  calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1);
+  let lastCalKey = "";
+
+  const calTitleBtn = h("button", {
+    type: "button",
+    class: "dash-cal-month",
+    onclick: (e: Event) => {
+      e.stopPropagation();
+      actions.blip();
+      const now = new Date();
+      calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      lastCalKey = "";
+      renderCalendar();
+    },
+  });
+  const calPrevBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "dash-cal-nav",
+      onclick: (e: Event) => {
+        e.stopPropagation();
+        actions.blip();
+        calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1);
+        lastCalKey = "";
+        renderCalendar();
+      },
+    },
+    svg(ICONS.chevronLeft, 9, { stroke: 2 }),
+  );
+  const calNextBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "dash-cal-nav",
+      onclick: (e: Event) => {
+        e.stopPropagation();
+        actions.blip();
+        calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1);
+        lastCalKey = "";
+        renderCalendar();
+      },
+    },
+    svg(ICONS.chevronRight, 9, { stroke: 2 }),
+  );
+  const calWeekdays = h("div", { class: "dash-cal-weekdays" });
+  const calGrid = h("div", { class: "dash-cal-grid" });
+
+  function renderCalendar() {
+    const agendaTasks = loadAgendaTasks();
+    const today = new Date();
+    const todayKey = dayKey(today);
+    const monthStr = calMonth.toLocaleDateString(language(), { month: "long" });
+    const key = `${calMonth.getFullYear()}-${calMonth.getMonth()}:${todayKey}:${language()}:${agendaTasks.length}:${agendaTasks.filter((t) => t.completed).length}`;
+    if (key === lastCalKey) return;
+    lastCalKey = key;
+
+    calTitleBtn.textContent = monthStr;
+    clear(calWeekdays);
+    for (let d = 0; d < 7; d++) {
+      const lbl = new Date(2024, 0, 1 + d).toLocaleDateString(language(), { weekday: "narrow" });
+      calWeekdays.append(h("span", { text: lbl }));
+    }
+
+    clear(calGrid);
+    for (const dt of monthDays(calMonth)) {
+      const k = dayKey(dt);
+      const inMonth = dt.getMonth() === calMonth.getMonth();
+      const isToday = k === todayKey;
+      const pending = pendingCountForDate(agendaTasks, k);
+      const cls = ["dash-cal-day", inMonth ? "" : "out", isToday ? "today" : "", pending > 0 ? "has-dot" : ""]
+        .filter(Boolean)
+        .join(" ");
+      calGrid.append(
+        h("button", {
+          type: "button",
+          class: cls,
+          text: String(dt.getDate()),
+          onclick: (e: Event) => {
+            e.stopPropagation();
+            actions.blip();
+            window.dispatchEvent(
+              new CustomEvent("aira:agenda-select-date", {
+                detail: { year: dt.getFullYear(), month: dt.getMonth(), date: dt.getDate() },
+              }),
+            );
+            actions.setView("agenda");
+          },
+        }),
+      );
+    }
+  }
+
+  const calCard = h(
+    "div",
+    {
+      class: "dash-col dash-cal-col",
       onclick: () => {
         actions.blip();
         actions.setView("agenda");
       },
     },
-    h("div", { class: "dash-jobs-top" }, jobsCount, jobsBadge),
-    h("div", { class: "dash-card-sub", text: tl("Jobs today") }),
+    h("div", { class: "dash-cal-head" }, calTitleBtn, h("div", { class: "dash-cal-navs" }, calPrevBtn, calNextBtn)),
+    calWeekdays,
+    calGrid,
   );
 
-  // Card 2: Media / Spotify
-  const mediaArt = h("img", { class: "dash-media-art", alt: "" }) as HTMLImageElement;
-  const mediaFallback = h("div", { class: "dash-media-art empty" }, svg(ICONS.musicNote, 15));
-  const mediaTitle = h("div", { class: "dash-media-title" });
-  const mediaSub = h("div", { class: "dash-media-sub" });
-  const mediaPlayBtn = h(
-    "button",
-    {
-      type: "button",
-      class: "dash-round-btn media",
-      onclick: (e: Event) => {
-        e.stopPropagation();
-        actions.blip();
-        togglePlay();
-      },
-    },
-    svg(ICONS.play, 12),
-  );
-  const mediaCard = h(
-    "div",
-    {
-      class: "dash-card dash-media",
-      onclick: () => {
-        actions.blip();
-        actions.setView("music");
-      },
-    },
-    h("div", { class: "dash-media-left" }, mediaArt, mediaFallback, h("div", { class: "dash-media-meta" }, mediaTitle, mediaSub)),
-    mediaPlayBtn,
-  );
+  // ── Column 3: Semi-Circular Focus Dial Card ───────────────────────────────
+  const DIAL_CX = 72;
+  const DIAL_CY = 66;
+  const DIAL_R = 49;
+  const HALF_CIRC = Math.PI * DIAL_R;
 
-  // Card 3: Focus / Airadoro
-  const focusClock = h("div", { class: "dash-focus-time", text: "25:00" });
-  const focusSub = h("div", { class: "dash-focus-sub" });
+  const focusStatusEl = h("div", { class: "dash-focus-lbl", text: t("Focus") });
+  const focusClockEl = h("div", { class: "dash-focus-clock", text: "25:00" });
+  const focusPresetsEl = h("div", { class: "dash-focus-presets" });
+
+  const dialSvg = document.createElementNS(SVG_NS, "svg");
+  dialSvg.setAttribute("viewBox", "0 0 144 74");
+  dialSvg.setAttribute("class", "dash-dial-svg");
+
+  const dialTicks: SVGLineElement[] = [];
+  for (let i = 0; i <= 16; i++) {
+    const frac = i / 16;
+    const ang = Math.PI + frac * Math.PI; // -180deg (left) -> 0deg (right)
+    const major = i % 4 === 0;
+    const r1 = major ? 54 : 56.5;
+    const r2 = 61;
+    const line = document.createElementNS(SVG_NS, "line");
+    line.setAttribute("x1", (DIAL_CX + Math.cos(ang) * r1).toFixed(2));
+    line.setAttribute("y1", (DIAL_CY + Math.sin(ang) * r1).toFixed(2));
+    line.setAttribute("x2", (DIAL_CX + Math.cos(ang) * r2).toFixed(2));
+    line.setAttribute("y2", (DIAL_CY + Math.sin(ang) * r2).toFixed(2));
+    line.setAttribute("class", major ? "dash-dial-tick major" : "dash-dial-tick");
+    dialTicks.push(line);
+    dialSvg.append(line);
+  }
+
+  const arcD = `M ${DIAL_CX - DIAL_R} ${DIAL_CY} A ${DIAL_R} ${DIAL_R} 0 0 1 ${DIAL_CX + DIAL_R} ${DIAL_CY}`;
+  const arcBg = document.createElementNS(SVG_NS, "path");
+  arcBg.setAttribute("d", arcD);
+  arcBg.setAttribute("class", "dash-dial-bg");
+
+  const arcFg = document.createElementNS(SVG_NS, "path");
+  arcFg.setAttribute("d", arcD);
+  arcFg.setAttribute("class", "dash-dial-fg");
+  arcFg.style.strokeDasharray = `${HALF_CIRC.toFixed(2)}`;
+  arcFg.style.strokeDashoffset = `${HALF_CIRC.toFixed(2)}`;
+
+  const dialNeedle = document.createElementNS(SVG_NS, "circle");
+  dialNeedle.setAttribute("cx", String(DIAL_CX - DIAL_R));
+  dialNeedle.setAttribute("cy", String(DIAL_CY));
+  dialNeedle.setAttribute("r", "4");
+  dialNeedle.setAttribute("class", "dash-dial-knob");
+
+  dialSvg.append(arcBg, arcFg, dialNeedle);
+
   const focusPlayBtn = h(
     "button",
     {
       type: "button",
-      class: "dash-round-btn focus",
+      class: "dash-dial-play",
       onclick: (e: Event) => {
         e.stopPropagation();
         actions.blip();
         const snap = Airadoro.snapshot;
-        if (snap.phase === "idle") Airadoro.startForTask("");
+        if (snap.phase === "idle") Airadoro.begin();
         else if (snap.paused) Airadoro.resume();
         else Airadoro.pause();
       },
     },
-    svg(ICONS.play, 12),
+    svg(ICONS.play, 11),
   );
+
+  const dialWrap = h("div", { class: "dash-dial-wrap" }, dialSvg, focusPlayBtn);
+
+  let scrubbingDial = false;
+  function scrubDialFromPointer(clientX: number, clientY: number) {
+    if (Airadoro.snapshot.phase !== "idle") return;
+    const rect = dialSvg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const cx = rect.left + (DIAL_CX / 144) * rect.width;
+    const cy = rect.top + (DIAL_CY / 74) * rect.height;
+    const dx = clientX - cx;
+    const dy = Math.min(0, clientY - cy); // Clamp to upper semicircle
+    // At left (-dx, 0): angle PI -> frac 0; at top (0, -dy): frac 0.5; at right (+dx, 0): frac 1
+    let rad = Math.atan2(-dy, dx); // PI (left) .. 0 (right)
+    const frac = Math.min(1, Math.max(0.08, 1 - rad / Math.PI));
+    const rawMins = Math.round((frac * 60) / 5) * 5;
+    const mins = Math.min(60, Math.max(5, rawMins));
+    const prev = loadStoredMinutes(AIRADORO_STORAGE_WORK, DEFAULT_WORK_MINUTES);
+    if (mins !== prev) {
+      saveStoredMinutes(AIRADORO_STORAGE_WORK, mins);
+      actions.blip();
+      State.notify();
+    }
+  }
+
+  dialSvg.addEventListener("pointerdown", (e: PointerEvent) => {
+    if (Airadoro.snapshot.phase !== "idle") return;
+    e.stopPropagation();
+    scrubbingDial = true;
+    try {
+      dialSvg.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture issues
+    }
+    scrubDialFromPointer(e.clientX, e.clientY);
+  });
+  dialSvg.addEventListener("pointermove", (e: PointerEvent) => {
+    if (!scrubbingDial) return;
+    e.stopPropagation();
+    scrubDialFromPointer(e.clientX, e.clientY);
+  });
+  const endDialScrub = (e: PointerEvent) => {
+    if (!scrubbingDial) return;
+    e.stopPropagation();
+    scrubbingDial = false;
+  };
+  dialSvg.addEventListener("pointerup", endDialScrub);
+  dialSvg.addEventListener("pointercancel", endDialScrub);
+  dialSvg.addEventListener("click", (e: Event) => {
+    if (Airadoro.snapshot.phase === "idle") e.stopPropagation();
+  });
+
   const focusCard = h(
     "div",
     {
-      class: "dash-card dash-focus",
+      class: "dash-col dash-focus-col",
       onclick: () => {
         actions.blip();
         actions.setView("airadoro");
       },
     },
-    h("div", { class: "dash-focus-meta" }, focusClock, focusSub),
-    focusPlayBtn,
+    h("div", { class: "dash-focus-head" }, focusStatusEl, focusPresetsEl),
+    focusClockEl,
+    dialWrap,
   );
 
-  const cardsRow = h("div", { class: "dash-grid" }, jobsCard, mediaCard, focusCard);
+  const cardsRow = h("div", { class: "dash-home-grid" }, weatherCard, calCard, focusCard);
   const el = h("div", { class: "dash-wrap" }, clockEl, dateSubEl, agentsRow, cardsRow);
   let lastAgentKey = "";
+  let lastWeatherKey = "";
+  let lastPresetKey = "";
 
   return {
     el,
@@ -455,13 +672,6 @@ function buildHomeDashboard(
       const mm = String(now.getMinutes()).padStart(2, "0");
       const heroTime = `${hh}:${mm}`;
       if (clockEl.textContent !== heroTime) clockEl.textContent = heroTime;
-
-      const pendingToday = pendingCountForDate(loadAgendaTasks(), dayKey(now));
-      jobsCount.textContent = String(pendingToday);
-
-      const runningAgents = tasks.filter((t) => !t.isIntegration && t.state !== "idle");
-      jobsBadge.style.display = runningAgents.length > 0 ? "" : "none";
-      if (runningAgents.length > 0) jobsBadge.textContent = `${runningAgents.length}`;
 
       const pillTasks = tasks
         .filter((t) => {
@@ -494,51 +704,106 @@ function buildHomeDashboard(
         agentsRow.style.display = pillTasks.length > 0 ? "" : "none";
       }
 
-      // Sync Spotify card
-      const sp = Spotify.state;
-      const track = sp.track;
-      const art = currentArtwork(sp);
-      if (art) {
-        mediaArt.src = art;
-        mediaArt.style.display = "";
-        mediaFallback.style.display = "none";
-      } else {
-        mediaArt.style.display = "none";
-        mediaFallback.style.display = "";
+      // 1. Sync Weather column
+      const wSnap = Weather.snapshot;
+      if (wSnap) {
+        const cond = wmoCondition(wSnap.weatherCode);
+        const wKey = `${wSnap.city}:${wSnap.tempC}:${wSnap.feelsLikeC}:${wSnap.humidity}:${wSnap.weatherCode}:${wSnap.usAqi ?? ""}:${Math.round(wSnap.uvIndex)}:${wSnap.isDay}:${Weather.unit}:${language()}`;
+        if (wKey !== lastWeatherKey) {
+          lastWeatherKey = wKey;
+          clear(weatherOrb);
+          weatherOrb.append(buildMiniWeatherIcon(cond.kind, wSnap.isDay, 34));
+          weatherOrb.dataset.kind = cond.kind;
+          weatherCity.textContent = wSnap.city;
+          weatherFeels.textContent = formatTemp(wSnap.feelsLikeC, Weather.unit);
+          weatherHum.textContent = `${Math.round(wSnap.humidity)}%`;
+          weatherCond.textContent = t(cond.label);
+          weatherTemp.textContent = formatTemp(wSnap.tempC, Weather.unit);
+          const aqi = aqiInfo(wSnap.usAqi);
+          if (aqi && wSnap.usAqi != null) {
+            weatherBadge.textContent = `AQI ${Math.round(wSnap.usAqi)} · UV ${Math.round(wSnap.uvIndex)}`;
+            weatherBadge.style.color = aqi.color;
+            weatherBadge.style.display = "";
+          } else {
+            weatherBadge.textContent = `UV ${Math.round(wSnap.uvIndex)}`;
+            weatherBadge.style.color = "";
+            weatherBadge.style.display = "";
+          }
+        }
+      } else if (lastWeatherKey !== "empty") {
+        lastWeatherKey = "empty";
+        clear(weatherOrb);
+        weatherOrb.append(buildMiniWeatherIcon("clear", true, 34));
+        weatherCity.textContent = t("Weather");
+        weatherCond.textContent = Weather.loading ? t("Loading…") : t("Weather");
+        weatherTemp.textContent = "--°";
+        weatherBadge.style.display = "none";
       }
-      mediaTitle.textContent = track?.title || t("No media");
-      const liveLyric = track && sp.playing && SpotifyLyrics.current?.synced
-        ? activeLyricLine(SpotifyLyrics.current, spotifyPosition(sp, Date.now()))
-        : null;
-      mediaSub.textContent = liveLyric ? `♪ ${liveLyric}` : (track?.artist || "Spotify");
-      mediaSub.classList.toggle("is-lyric", !!liveLyric);
-      clear(mediaPlayBtn);
-      mediaPlayBtn.append(svg(sp.playing ? ICONS.pause : ICONS.play, 11));
-      mediaPlayBtn.classList.toggle("playing", sp.playing);
 
-      // Sync Airadoro Focus card
+      // 2. Sync Mini Calendar column
+      renderCalendar();
+
+      // 3. Sync Semi-Circular Focus Dial column
       const snap = Airadoro.snapshot;
-      const rem = snap.phase === "idle" ? null : Airadoro.remaining();
-      const focusTimeStr = rem != null ? AiradoroEngine.clock(rem) : "25:00";
-      focusClock.textContent = focusTimeStr;
-      const focusStateStr =
+      const cfg = getAiradoroConfig();
+      const workMins = loadStoredMinutes(AIRADORO_STORAGE_WORK, DEFAULT_WORK_MINUTES);
+      const total = snap.phase === "rest" ? cfg.rest : cfg.work;
+      const rem = snap.phase === "idle" ? cfg.work : (Airadoro.remaining() ?? 0);
+      focusClockEl.textContent = AiradoroEngine.clock(rem);
+      focusStatusEl.textContent =
         snap.phase === "idle"
-          ? `${t("Focus")}, ${t("Ready").toLowerCase()}`
+          ? t("Ready")
           : snap.paused
-            ? `${t("Focus")}, ${t("Pause").toLowerCase()}`
+            ? t("Paused")
             : snap.phase === "rest"
-              ? t("Pause")
+              ? t("Rest")
               : t("Focus");
-      focusSub.textContent = focusStateStr;
+
+      const presetKey = `${snap.phase}:${workMins}`;
+      if (presetKey !== lastPresetKey) {
+        lastPresetKey = presetKey;
+        clear(focusPresetsEl);
+        if (snap.phase === "idle") {
+          for (const mins of [15, 25, 45, 60]) {
+            focusPresetsEl.append(
+              h("button", {
+                type: "button",
+                class: workMins === mins ? "dash-preset-btn on" : "dash-preset-btn",
+                text: String(mins),
+                onclick: (e: Event) => {
+                  e.stopPropagation();
+                  actions.blip();
+                  saveStoredMinutes(AIRADORO_STORAGE_WORK, mins);
+                  State.notify();
+                },
+              }),
+            );
+          }
+        }
+      }
+
+      const dialRatio = snap.phase === "idle"
+        ? Math.min(1, Math.max(0.08, workMins / 60))
+        : Math.min(1, Math.max(0, (total - rem) / Math.max(1, total)));
+      arcFg.style.strokeDashoffset = `${(HALF_CIRC * (1 - dialRatio)).toFixed(2)}`;
+      arcFg.classList.toggle("rest", snap.phase === "rest");
+      const needleAng = Math.PI + dialRatio * Math.PI;
+      dialNeedle.setAttribute("cx", (DIAL_CX + Math.cos(needleAng) * DIAL_R).toFixed(2));
+      dialNeedle.setAttribute("cy", (DIAL_CY + Math.sin(needleAng) * DIAL_R).toFixed(2));
+
+      for (let i = 0; i < dialTicks.length; i++) {
+        dialTicks[i].classList.toggle("lit", i / 16 <= dialRatio + 0.001);
+      }
+
       clear(focusPlayBtn);
       const activeFocus = snap.phase !== "idle" && !snap.paused;
       focusPlayBtn.append(svg(activeFocus ? ICONS.pause : ICONS.play, 11));
       focusPlayBtn.classList.toggle("playing", activeFocus);
 
-      const showJobs = State.settings.compactAgenda !== false;
-      const showMedia = State.settings.compactMusic !== false;
+      const showWeather = State.settings.compactWeather !== false;
+      const showCal = State.settings.compactAgenda !== false;
       const showFocus = State.settings.compactAiradoro !== false;
-      const hasCards = showJobs || showMedia || showFocus;
+      const hasCards = showWeather || showCal || showFocus;
       const standby = !hasCards && pillTasks.length === 0;
       el.classList.toggle("is-standby", standby);
       if (standby) {
@@ -549,8 +814,8 @@ function buildHomeDashboard(
         });
         if (dateSubEl.textContent !== dateLabel) dateSubEl.textContent = dateLabel;
       }
-      jobsCard.style.display = showJobs ? "" : "none";
-      mediaCard.style.display = showMedia ? "" : "none";
+      weatherCard.style.display = showWeather ? "" : "none";
+      calCard.style.display = showCal ? "" : "none";
       focusCard.style.display = showFocus ? "" : "none";
       cardsRow.style.display = hasCards ? "" : "none";
     },
@@ -623,7 +888,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     svg(ICONS.chevronLeft, 10, { stroke: 2 }),
     h("span", { text: tl("Home") }),
   );
-  const left = card(null, leftBody, jump, backDashBtn);
+  const detailHead = h("div", { class: "detail-head" }, backDashBtn, jump);
+  const left = card(null, detailHead, leftBody);
   const dash = buildHomeDashboard(actions, (taskId) => {
     overviewScreen = "detail";
     actions.setFocus(taskId);
@@ -1318,13 +1584,14 @@ export function buildViews(
   map.set("confused", buildConfused());
   map.set("note", buildNote(actions));
   map.set("settings", buildSettings(actions));
-  map.set("prompt", buildPrompt(onChatHeightChange));
+  map.set("prompt", buildPrompt(onChatHeightChange, actions));
   map.set("upload", buildUpload(actions));
   map.set("uploading", buildUploading());
   map.set("choose", buildChoose(actions));
   map.set("convert", buildConvertView(actions));
   map.set("camera", buildCameraView(actions));
   map.set("shelf", buildShelfView(actions));
+  map.set("send", buildSendView(actions));
   map.set("recap", buildRecap(actions));
   map.set("wardrobe", buildWardrobe(actions));
   map.set("update", buildUpdate());

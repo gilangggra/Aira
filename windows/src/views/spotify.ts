@@ -616,7 +616,12 @@ export function buildMusicView(): SpotifyCardHost {
   const artImg = h("img", { class: "music-cover-img", alt: "", draggable: "false" }) as HTMLImageElement;
   const artFallback = h("div", { class: "music-cover-fallback" }, svg(ICONS.musicNote, 32));
   const artGlow = h("div", { class: "music-cover-glow" });
-  const artWrap = h("div", { class: "music-cover-card" }, artGlow, artImg, artFallback);
+  const sourceBadge = h(
+    "span",
+    { class: "music-source-badge", title: "Spotify", "aria-hidden": "true" },
+    svg(ICONS.spotifyBadge, 11, { stroke: 2.1 }),
+  );
+  const artWrap = h("div", { class: "music-cover-card" }, artGlow, artImg, artFallback, sourceBadge);
   artWrap.addEventListener("click", () => void Bridge.spotifyOpen());
   artWrap.title = t("Open Spotify");
 

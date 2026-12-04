@@ -6,6 +6,7 @@
 
 import { h, clear } from "./dom";
 import { isConvertibleFileName } from "../core/converter";
+import { SendQueue } from "../core/send";
 import { FileShelf } from "../core/shelf";
 import { State } from "../core/state";
 import type { ViewActions, ViewHost } from "./views";
@@ -111,6 +112,15 @@ export function buildChoose(actions: ViewActions): ViewHost {
       actions.setView("shelf");
     },
   });
+  const sendBtn = h("button", {
+    class: "btn secondary",
+    text: tl("Send to Phone"),
+    onclick: async () => {
+      const p = State.droppedOriginalPath ?? State.droppedFile?.path;
+      if (p) await SendQueue.addPaths([p]);
+      actions.setView("send");
+    },
+  });
   const row = h(
     "div",
     { class: "actions" },
@@ -121,6 +131,7 @@ export function buildChoose(actions: ViewActions): ViewHost {
     }),
     convertBtn,
     shelfBtn,
+    sendBtn,
     h("button", {
       class: "btn secondary",
       text: tl("Cancel"),

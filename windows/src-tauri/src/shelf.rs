@@ -273,6 +273,37 @@ pub async fn shelf_zip_files(app: AppHandle, paths: Vec<String>) -> Result<Strin
     Ok(dest.to_string_lossy().to_string())
 }
 
+const MAX_THUMB_BYTES: u64 = 6 * 1024 * 1024;
+
+fn thumb_mime(ext: &str) -> Option<&'static str> {
+    match ext.to_ascii_lowercase().as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "webp" => Some("image/webp"),
+        "gif" => Some("image/gif"),
+        "bmp" => Some("image/bmp"),
+        "ico" => Some("image/x-icon"),
+        "svg" => Some("image/svg+xml"),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+pub async fn shelf_read_thumb_data_url(path: String) -> Option<String> {
+    let p = PathBuf::from(&path);
+    let ext = p.extension().and_then(|e| e.to_str())?;
+    let mime = thumb_mime(ext)?;
+    let meta = tokio::fs::metadata(&p).await.ok()?;
+    if !meta.is_file() || meta.len() == 0 || meta.len() > MAX_THUMB_BYTES {
+        return None;
+    }
+    let bytes = tokio::fs::read(&p).await.ok()?;
+    Some(format!(
+        "data:{mime};base64,{}",
+        crate::claude::base64_for(&bytes)
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -295,6 +326,22 @@ mod tests {
         let bytes = fs::read(&zip_path).unwrap();
         assert_eq!(&bytes[0..4], b"PK\x03\x04");
         assert!(bytes.windows(9).any(|w| w == b"2_doc.txt"));
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[tokio::test]
+    async fn shelf_read_thumb_data_url_reads_images_only() {
+        let tmp = std::env::temp_dir().join(format!("aira-thumb-test-{}", std::process::id()));
+        fs::create_dir_all(&tmp).unwrap();
+        let png = tmp.join("sample.png");
+        let txt = tmp.join("note.txt");
+        fs::write(&png, b"\x89PNG\r\n\x1a\n").unwrap();
+        fs::write(&txt, b"plain text").unwrap();
+
+        let data = shelf_read_thumb_data_url(png.to_string_lossy().to_string()).await;
+        assert!(data.as_deref().unwrap_or("").starts_with("data:image/png;base64,"));
+        assert_eq!(shelf_read_thumb_data_url(txt.to_string_lossy().to_string()).await, None);
 
         let _ = fs::remove_dir_all(&tmp);
     }

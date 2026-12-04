@@ -9,6 +9,8 @@ import {
   addClipboardImageEntry,
   cleanTrackingUrl,
   clearUnpinnedClipboard,
+  colorContrastInk,
+  countClipboardByFilter,
   countClipboardLines,
   decodeUrlText,
   detectClipboardKind,
@@ -235,4 +237,22 @@ test("image clipboard entries deduplicate, filter by images tab, and expose imag
     getSmartClipboardActions(imagesOnly[0]).map((a) => a.id),
     ["preview-image", "save-image", "ask-ai-image"],
   );
+});
+
+test("countClipboardByFilter, text/code filters, and colorContrastInk work cleanly", () => {
+  let list = addClipboardEntry([], "hello notes", 1000);
+  list = addClipboardEntry(list, "const x = () => 1;", 2000);
+  list = addClipboardEntry(list, "https://soranotch.com", 3000);
+  list = addClipboardEntry(list, "#7C5CFF", 4000);
+
+  const counts = countClipboardByFilter(list);
+  assert.equal(counts.all, 4);
+  assert.equal(counts.text, 1);
+  assert.equal(counts.code, 1);
+  assert.equal(counts.links, 1);
+
+  assert.equal(filterClipboardEntries(list, "", "text").length, 1);
+  assert.equal(filterClipboardEntries(list, "", "code").length, 1);
+  assert.equal(colorContrastInk("#7C5CFF"), "light");
+  assert.equal(colorContrastInk("#FACC15"), "dark");
 });
