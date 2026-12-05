@@ -14,10 +14,11 @@ import {
   activeModel, pickModel, providerDef, visibleProviders, withModel, type ProviderDef,
 } from "../core/providers";
 import { Sound } from "../core/sound";
+import { Launch, projectName } from "../core/launch";
 import { chipLabel, loadSubscriptions, subscribedProviders, subscription } from "../core/subscriptions";
 import { State, type ChatMessage } from "../core/state";
 import { addAgendaTask, loadAgendaTasks, parseAgendaCommand } from "../core/agenda";
-import type { ViewHost } from "./views";
+import type { ViewActions, ViewHost } from "./views";
 import { N_, t, tl } from "../i18n/i18n";
 import { HOST_OS } from "../core/pills";
 import { MailChat, splitPlan } from "../core/mail";
@@ -61,15 +62,15 @@ function bubble(message: ChatMessage): HTMLElement {
   if (message.role === "user") {
     const attachmentCard = message.attachment
       ? (() => {
-          const ext = fileExtension(message.attachment.name);
-          return h(
-            "div",
-            { class: "bubble-attachment", title: message.attachment.name },
-            h("span", { class: "bubble-attachment-ico" }, svg(ICONS.doc, 13)),
-            h("span", { class: "bubble-attachment-name", text: message.attachment.name }),
-            ext ? h("span", { class: "bubble-attachment-ext", text: ext }) : null,
-          );
-        })()
+        const ext = fileExtension(message.attachment.name);
+        return h(
+          "div",
+          { class: "bubble-attachment", title: message.attachment.name },
+          h("span", { class: "bubble-attachment-ico" }, svg(ICONS.doc, 13)),
+          h("span", { class: "bubble-attachment-name", text: message.attachment.name }),
+          ext ? h("span", { class: "bubble-attachment-ext", text: ext }) : null,
+        );
+      })()
       : null;
     return h(
       "div",
@@ -100,17 +101,17 @@ function contextChip(label: string, onRemove?: () => void): HTMLElement {
   const text = h("span", { class: "chip-label", text: label });
   const closeBtn = onRemove
     ? h(
-        "button",
-        {
-          class: "chip-close",
-          title: tl(STRINGS.removeAttachment),
-          onclick: (e: Event) => {
-            e.stopPropagation();
-            onRemove();
-          },
+      "button",
+      {
+        class: "chip-close",
+        title: tl(STRINGS.removeAttachment),
+        onclick: (e: Event) => {
+          e.stopPropagation();
+          onRemove();
         },
-        svg(ICONS.xmark, 7, { stroke: 2 }),
-      )
+      },
+      svg(ICONS.xmark, 7, { stroke: 2 }),
+    )
     : null;
   const chip = h("div", { class: "chip" }, dot, text, closeBtn);
   requestAnimationFrame(() => chip.classList.add("settled"));
@@ -391,7 +392,7 @@ function buildHistoryPanel(
 
 // ── View ──────────────────────────────────────────────────────────────────────
 
-export function buildPrompt(onHeightChange: () => void): ViewHost {
+export function buildPrompt(onHeightChange: () => void, actions?: Partial<ViewActions>): ViewHost {
   // Keep nextId above any restored session message IDs to avoid duplicate keys.
   for (const m of State.chatHistory) {
     if (m.id >= nextId) nextId = m.id + 1;
@@ -399,6 +400,15 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   if (State.chatHistory.length > 0) {
     void Bridge.chatRestore(State.chatHistory.map((m) => [m.role, m.content]));
   }
+
+  let promptMode: "ask" | "agent" = "ask";
+  let agentFailed = false;
+  let projectMenuOpen = false;
+  let sending = false;
+  let renderedCount = -1;
+  // A local model answers token by token: where its text so far is shown.
+  let live: HTMLElement | null = null;
+  const hasInput = () => (input.value ?? "").trim().length > 0;
 
   const historyBadge = h("span", { class: "chat-tool-badge" });
   const historyBtn = h(
@@ -431,36 +441,89 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   const log = h("div", { class: "chat-log" });
   const input = h("input", {
     type: "text",
-    class: "chat-input",
+    class: "chat-input ag-composer-input",
     placeholder: t(STRINGS.placeholderFirst),
     spellcheck: "false",
   }) as HTMLInputElement;
-  const send = h("button", { class: "send-btn", title: tl(STRINGS.send) }, svg(ICONS.arrowUp, 11));
-  const bar = h("div", { class: "chat-bar" }, input, send);
+  const send = h(
+    "button",
+    { type: "button", class: "send-btn ag-send-btn", title: tl(STRINGS.send) },
+    svg(ICONS.arrowRight, 13, { stroke: 2.1 }),
+  ) as HTMLButtonElement;
+
+  const askModeBtn = h(
+    "button",
+    { type: "button", class: "ag-mode-btn on", title: tl("Ask") },
+    svg(ICONS.bubbleRound, 11),
+    h("span", { text: tl("Ask") }),
+  );
+  const agentModeBtn = h(
+    "button",
+    { type: "button", class: "ag-mode-btn", title: tl("Agents") },
+    svg(ICONS.terminal, 11),
+    h("span", { text: tl("Agents") }),
+  );
+  const modeSwitch = h("div", { class: "ag-mode-switch" }, askModeBtn, agentModeBtn);
 
   const modelDot = h("i", { class: "model-dot" });
   const modelName = h("span", { class: "model-name" });
   const modelBtn = h(
     "button",
-    { class: "model-btn", title: tl(STRINGS.switchModel) },
+    { class: "model-btn ag-chip-ctl", title: tl(STRINGS.switchModel) },
     modelDot,
     modelName,
     svg(ICONS.chevronUpDown, 9, { stroke: 2 }),
-  );
+  ) as HTMLButtonElement;
   // The Mail switch (classic Outlook, Windows): on, the AI sees the latest messages and may
   // prepare actions on them, which run only after a click on the plan's card.
-  const mailBtn = h("button", { class: "mail-toggle", title: tl("Lets the AI see your latest messages and prepare actions on them. Nothing happens until you click Run.") },
-    svg(ICONS.envelope, 12, { stroke: 1.8 }), h("span", { text: tl("Mail") }));
+  const mailBtn = h("button", { class: "mail-toggle ag-chip-ctl", title: tl("Lets the AI see your latest messages and prepare actions on them. Nothing happens until you click Run.") },
+    svg(ICONS.envelope, 11, { stroke: 1.8 }), h("span", { text: tl("Mail") }));
   mailBtn.addEventListener("click", () => {
     MailChat.on = !MailChat.on;
     mailBtn.classList.toggle("on", MailChat.on);
   });
-  const modelRow = h("div", { class: "model-row" }, modelBtn);
-  if (HOST_OS === "windows") modelRow.prepend(mailBtn);
+
+  const plusFolderBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "ag-tool-ico",
+      title: t("Choose a folder…"),
+      onclick: () => {
+        actions?.blip?.();
+        void chooseAgentFolder();
+      },
+    },
+    svg(ICONS.plus, 13),
+  );
+  const projectLabel = h("span", { class: "launch-project-name" });
+  const projectBtn = h(
+    "button",
+    { type: "button", class: "launch-project ag-project-chip" },
+    svg(ICONS.folder, 11),
+    projectLabel,
+    svg(ICONS.chevronDown, 9, { stroke: 2 }),
+  ) as HTMLButtonElement;
+
+  const agentHint = h("div", { class: "launch-hint ag-prompt-hint" });
+  const toolsLeft = h("div", { class: "ag-tools-left" }, modeSwitch, modelBtn);
+  if (HOST_OS === "windows") toolsLeft.append(mailBtn);
+  toolsLeft.append(plusFolderBtn, projectBtn);
+
+  const bottomTools = h(
+    "div",
+    { class: "ag-composer-tools" },
+    toolsLeft,
+    send,
+  );
+  const bar = h("div", { class: "chat-bar ag-composer-bar" }, input, agentHint, bottomTools);
+
+  const projectMenuList = h("div", { class: "picker-list" });
+  const projectMenuPanel = h("div", { class: "picker ag-project-picker" }, projectMenuList);
 
   const body = h("div", { class: "chat-body" });
   function syncOverlayHeight() {
-    const nextOverlay = picker.isOpen ? "picker" : historyPanel.isOpen ? "history" : "none";
+    const nextOverlay = picker.isOpen || projectMenuOpen ? "picker" : historyPanel.isOpen ? "history" : "none";
     if (State.chatOverlay !== nextOverlay) {
       State.chatOverlay = nextOverlay;
       onHeightChange();
@@ -469,6 +532,7 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   const picker = buildPicker(() => {
     body.classList.toggle("picking", picker.isOpen);
     if (picker.isOpen && historyPanel.isOpen) historyPanel.close();
+    if (picker.isOpen && projectMenuOpen) setProjectMenu(false);
     drawModelButton();
     syncOverlayHeight();
   });
@@ -515,23 +579,154 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
     () => {
       body.classList.toggle("history-open", historyPanel.isOpen);
       if (historyPanel.isOpen && picker.isOpen) picker.close();
+      if (historyPanel.isOpen && projectMenuOpen) setProjectMenu(false);
       drawToolbar();
       syncOverlayHeight();
     },
   );
 
-  body.append(toolbar, chipRow, log, picker.el, historyPanel.el, modelRow, bar);
+  body.append(toolbar, chipRow, log, picker.el, historyPanel.el, projectMenuPanel, bar);
   void loadSubscriptions().then(() => drawModelButton());
 
   const el = h("div", { class: "view" }, h("div", { class: "card wash chat-card" }, body));
   (el.querySelector(".card") as HTMLElement).style.setProperty("--wash", "rgba(99,102,241,0.5)");
 
-  let sending = false;
-  let renderedCount = -1;
-  // A local model answers token by token: where its text so far is shown.
-  let live: HTMLElement | null = null;
+  function drawProjectMenu() {
+    clear(projectMenuList);
+    for (const path of Launch.projects) {
+      const on = path === Launch.folder;
+      const row = h(
+        "button",
+        { class: on ? "picker-model on" : "picker-model", style: "--accent:#818CF8", title: path },
+        h("span", { class: "picker-model-name", text: projectName(path) }),
+        on ? svg(ICONS.check, 11, { stroke: 2.2 }) : null,
+      );
+      row.addEventListener("click", () => {
+        Launch.choose(path);
+        Sound.play("blip");
+        setProjectMenu(false);
+      });
+      projectMenuList.append(row);
+    }
+    if (Launch.projects.length > 0) projectMenuList.append(h("div", { class: "picker-rule" }));
+    const other = h("button", { class: "picker-model" }, h("span", { class: "picker-model-name", text: t("Choose a folder…") }));
+    other.addEventListener("click", () => void chooseAgentFolder());
+    projectMenuList.append(other);
+  }
+
+  function setProjectMenu(open: boolean) {
+    projectMenuOpen = open;
+    body.classList.toggle("choosing-project", open);
+    if (open) {
+      if (picker.isOpen) picker.close();
+      if (historyPanel.isOpen) historyPanel.close();
+      drawProjectMenu();
+    } else {
+      window.setTimeout(() => input.focus(), 0);
+    }
+    syncModeUi();
+    syncOverlayHeight();
+  }
+
+  async function chooseAgentFolder() {
+    if (projectMenuOpen) setProjectMenu(false);
+    actions?.holdOpen?.(true);
+    const picked = await Bridge.pickFolder(Launch.folder);
+    actions?.holdOpen?.(hasInput());
+    if (picked) Launch.choose(picked);
+    agentFailed = false;
+    syncModeUi();
+    if (State.view === "prompt") {
+      actions?.keyboard?.(true);
+      window.setTimeout(() => input.focus(), 80);
+    }
+  }
+
+  function setMode(next: "ask" | "agent") {
+    if (sending) return;
+    if (next === "agent" && State.settings.featureAgents === false) next = "ask";
+    if (promptMode === next) return;
+    promptMode = next;
+    agentFailed = false;
+    if (next === "agent") {
+      if (picker.isOpen) picker.close();
+      if (historyPanel.isOpen) historyPanel.close();
+    } else if (projectMenuOpen) {
+      setProjectMenu(false);
+    }
+    syncModeUi();
+    drawToolbar();
+    syncOverlayHeight();
+    window.setTimeout(() => input.focus(), 0);
+  }
+
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("aira:prompt-mode", (e) => {
+      const detail = (e as CustomEvent<"ask" | "agent">).detail;
+      if (detail === "ask" || detail === "agent") setMode(detail);
+    });
+  }
+
+  askModeBtn.addEventListener("click", () => {
+    actions?.blip?.();
+    setMode("ask");
+  });
+  agentModeBtn.addEventListener("click", () => {
+    actions?.blip?.();
+    setMode("agent");
+  });
+  projectBtn.addEventListener("click", () => {
+    if (sending) return;
+    actions?.blip?.();
+    setProjectMenu(!projectMenuOpen);
+  });
+
+  function syncModeUi() {
+    if (promptMode === "agent" && State.settings.featureAgents === false) {
+      promptMode = "ask";
+    }
+    const isAgent = promptMode === "agent";
+    const agentsEnabled = State.settings.featureAgents !== false;
+    modeSwitch.style.display = agentsEnabled ? "" : "none";
+    askModeBtn.classList.toggle("on", !isAgent);
+    agentModeBtn.classList.toggle("on", isAgent);
+    body.classList.toggle("is-agent-mode", isAgent);
+
+    modelBtn.style.display = isAgent ? "none" : "";
+    mailBtn.style.display = isAgent ? "none" : "";
+    plusFolderBtn.style.display = isAgent ? "" : "none";
+    projectBtn.style.display = isAgent ? "" : "none";
+
+    const folder = Launch.folder;
+    projectLabel.textContent = folder ? projectName(folder) : t("Choose a project");
+    projectBtn.title = folder ?? "";
+    projectBtn.classList.toggle("open", projectMenuOpen);
+
+    agentHint.textContent = t("Couldn't open the terminal in this folder.");
+    agentHint.hidden = !(isAgent && agentFailed);
+    agentHint.classList.toggle("is-failed", isAgent && agentFailed);
+
+    const idleComposer =
+      !picker.isOpen &&
+      !historyPanel.isOpen &&
+      !projectMenuOpen &&
+      (isAgent || (State.chatHistory.length === 0 && !State.droppedFile && State.stateOverride !== "thinking"));
+    body.classList.toggle("idle-composer", idleComposer);
+
+    if (isAgent) {
+      send.disabled = sending || folder == null;
+      send.classList.toggle("ready", !sending && folder != null && hasInput());
+      input.placeholder = t("What should Claude do?");
+    } else {
+      send.disabled = sending;
+      send.classList.toggle("ready", !sending && hasInput());
+      input.placeholder = t(State.chatHistory.length === 0 ? STRINGS.placeholderFirst : STRINGS.placeholderNext);
+    }
+  }
 
   function drawToolbar() {
+    const isAgent = promptMode === "agent";
+    toolbar.style.display = isAgent ? "none" : "";
     const count = State.chatSessions.length;
     historyBadge.textContent = count > 0 ? String(count) : "";
     historyBadge.style.display = count > 0 ? "" : "none";
@@ -610,7 +805,35 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
     log.scrollTop = log.scrollHeight;
   });
 
+  async function submitAgent() {
+    if (sending) return;
+    const folder = Launch.folder;
+    if (!folder) {
+      void chooseAgentFolder();
+      return;
+    }
+    sending = true;
+    syncModeUi();
+    const ok = await Bridge.launchSession(folder, input.value);
+    sending = false;
+    if (!ok) {
+      agentFailed = true;
+      Sound.play("error");
+      syncModeUi();
+      return;
+    }
+    input.value = "";
+    agentFailed = false;
+    actions?.holdOpen?.(false);
+    actions?.launched?.();
+    syncModeUi();
+  }
+
   async function submit() {
+    if (promptMode === "agent") {
+      await submitAgent();
+      return;
+    }
     const query = input.value.trim();
     if (!query || sending) return;
     if (picker.isOpen) picker.close();
@@ -619,6 +842,7 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
     sending = true;
     drawModelButton();
     drawToolbar();
+    syncModeUi();
     Sound.play("send");
 
     const agendaCmd = parseAgendaCommand(query, new Date());
@@ -683,6 +907,7 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
       renderedCount = -1; // the finished answer replaces the streamed one
       drawModelButton();
       drawToolbar();
+      syncModeUi();
       State.notify();
       onHeightChange();
       // Back to typing without a click. The field was disabled while the
@@ -696,11 +921,18 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
   }
 
   send.addEventListener("click", () => void submit());
+  input.addEventListener("input", () => {
+    if (promptMode === "agent") actions?.holdOpen?.(hasInput());
+    syncModeUi();
+  });
   input.addEventListener("keydown", (e) => {
     const key = (e as KeyboardEvent).key;
     if (key === "Enter") {
       e.preventDefault();
       void submit();
+    } else if (key === "Escape" && projectMenuOpen) {
+      e.preventDefault();
+      setProjectMenu(false);
     } else if (key === "Escape" && picker.isOpen) {
       e.preventDefault();
       picker.close();
@@ -743,18 +975,21 @@ export function buildPrompt(onHeightChange: () => void): ViewHost {
         log.scrollTop = log.scrollHeight;
       }
 
-      // Leaving the chat folds the picker and history drawer away.
+      // Leaving the chat folds the picker, project menu and history drawer away.
       if (State.view !== "prompt") {
         if (picker.isOpen) picker.close();
         if (historyPanel.isOpen) historyPanel.close();
+        if (projectMenuOpen) setProjectMenu(false);
       }
       drawModelButton();
       drawToolbar();
+      syncModeUi();
 
-      input.placeholder = t(State.chatHistory.length === 0 ? STRINGS.placeholderFirst : STRINGS.placeholderNext);
       input.disabled = sending;
     },
     focus() {
+      agentFailed = false;
+      syncModeUi();
       input.focus();
       input.select();
     },

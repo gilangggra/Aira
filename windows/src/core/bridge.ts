@@ -581,7 +581,83 @@ export const Bridge = {
   shelfRevealFile: (path: string) => callOrThrow<void>("shelf_reveal_file", { path }),
   shelfCopyFiles: (paths: string[]) => callOrThrow<number>("shelf_copy_files", { paths }),
   shelfZipFiles: (paths: string[]) => callOrThrow<string>("shelf_zip_files", { paths }),
+  shelfReadThumbDataUrl: (path: string) => call<string | null>("shelf_read_thumb_data_url", { path }),
+
+  // ── LocalSend & QR Web Drop (src-tauri/src/localsend.rs) ─────────────────
+  localsendSelfInfo: () => call<SendSelfInfo>("localsend_self_info"),
+  localsendDiscover: () => callOrThrow<SendDevice[]>("localsend_discover"),
+  localsendProbeIp: (ip: string, port?: number) =>
+    callOrThrow<SendDevice>("localsend_probe_ip", { ip, port: port ?? null }),
+  localsendSendFiles: (device: SendDevice, paths: string[]) =>
+    callOrThrow<SendTransferResult>("localsend_send_files", { device, paths }),
+  localsendStartQr: (paths: string[]) => callOrThrow<QrShareStatus>("localsend_start_qr", { paths }),
+  localsendStopQr: () => call<QrShareStatus>("localsend_stop_qr"),
+  localsendQrStatus: () => call<QrShareStatus>("localsend_qr_status"),
 };
+
+const thumbCache = new Map<string, string | null>();
+const thumbPending = new Map<string, Promise<string | null>>();
+
+/** Loads and caches a safe `data:` URL thumbnail through Rust so CSP never blocks local image previews. */
+export async function loadThumbDataUrl(filePath: string): Promise<string | null> {
+  if (!IS_TAURI || !filePath) return null;
+  if (thumbCache.has(filePath)) return thumbCache.get(filePath) ?? null;
+  const inflight = thumbPending.get(filePath);
+  if (inflight) return inflight;
+  const task = Bridge.shelfReadThumbDataUrl(filePath)
+    .then((url) => {
+      if (thumbCache.size > 120) {
+        const first = thumbCache.keys().next().value;
+        if (first) thumbCache.delete(first);
+      }
+      thumbCache.set(filePath, url ?? null);
+      thumbPending.delete(filePath);
+      return url ?? null;
+    })
+    .catch(() => {
+      thumbPending.delete(filePath);
+      return null;
+    });
+  thumbPending.set(filePath, task);
+  return task;
+}
+
+export interface SendSelfInfo {
+  alias: string;
+  ip: string | null;
+}
+
+export interface SendDevice {
+  id: string;
+  alias: string;
+  deviceModel?: string | null;
+  deviceType: string;
+  ip: string;
+  port: number;
+  protocol: string;
+  version: string;
+}
+
+export interface SendTransferResult {
+  sent: number;
+  failed: number;
+  message: string;
+}
+
+export interface SendProgressEvent {
+  fileName: string;
+  index: number;
+  total: number;
+  status: string;
+}
+
+export interface QrShareStatus {
+  active: boolean;
+  url: string | null;
+  qrSvg: string | null;
+  fileCount: number;
+  downloads: number;
+}
 
 export interface ShelfFileMeta {
   name: string;

@@ -660,6 +660,20 @@ export function buildAgendaView(actions: ViewActions): ViewHost {
   }
 
   let wasAgendaOpen = false;
+  let pendingSelectDate: Date | null = null;
+  window.addEventListener("aira:agenda-select-date", (ev: Event) => {
+    const d = (ev as CustomEvent<{ year: number; month: number; date: number }>).detail;
+    if (!d || typeof d.year !== "number") return;
+    pendingSelectDate = new Date(d.year, d.month, d.date);
+    if (State.view === "agenda") {
+      month = new Date(pendingSelectDate.getFullYear(), pendingSelectDate.getMonth(), 1);
+      selectedDate = pendingSelectDate;
+      pendingSelectDate = null;
+      editingId = null;
+      renderCalendar();
+      renderTasks();
+    }
+  });
   State.subscribe(() => {
     if (State.mode !== "expanded" || State.view !== "agenda") {
       wasAgendaOpen = false;
@@ -673,8 +687,10 @@ export function buildAgendaView(actions: ViewActions): ViewHost {
       const isAgendaOpen = State.mode === "expanded" && State.view === "agenda";
       if (isAgendaOpen && !wasAgendaOpen) {
         wasAgendaOpen = true;
-        month = new Date(today.getFullYear(), today.getMonth(), 1);
-        selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const target = pendingSelectDate ?? today;
+        pendingSelectDate = null;
+        month = new Date(target.getFullYear(), target.getMonth(), 1);
+        selectedDate = new Date(target.getFullYear(), target.getMonth(), target.getDate());
         editingId = null;
       }
       tasks = loadAgendaTasks();

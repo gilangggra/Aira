@@ -4,7 +4,7 @@ import { N_ } from "../i18n/i18n";
 import { Bridge, IS_TAURI, type ClipboardImagePayload } from "./bridge";
 
 export type ClipboardKind = "text" | "link" | "color" | "code" | "image";
-export type ClipboardFilter = "all" | "pinned" | "links" | "images";
+export type ClipboardFilter = "all" | "text" | "code" | "links" | "images" | "pinned";
 
 export interface ClipboardEntry {
   id: string;
@@ -156,6 +156,35 @@ export function hexToHslString(raw: string): string | null {
   const sp = Math.round(s * 100);
   const lp = Math.round(l * 100);
   return c.a !== undefined ? `hsla(${hd}, ${sp}%, ${lp}%, ${c.a})` : `hsl(${hd}, ${sp}%, ${lp}%)`;
+}
+
+export function normalizeHexColor(raw: string): string | null {
+  const c = parseHexColor(raw);
+  if (!c) return null;
+  const toHex = (n: number) => n.toString(16).toUpperCase().padStart(2, "0");
+  return `#${toHex(c.r)}${toHex(c.g)}${toHex(c.b)}`;
+}
+
+export function hexToCmykString(raw: string): string | null {
+  const c = parseHexColor(raw);
+  if (!c) return null;
+  const r = c.r / 255;
+  const g = c.g / 255;
+  const b = c.b / 255;
+  const k = 1 - Math.max(r, g, b);
+  if (k >= 0.9999) return "cmyk(0%, 0%, 0%, 100%)";
+  const cy = Math.round(((1 - r - k) / (1 - k)) * 100);
+  const mg = Math.round(((1 - g - k) / (1 - k)) * 100);
+  const yl = Math.round(((1 - b - k) / (1 - k)) * 100);
+  const kp = Math.round(k * 100);
+  return `cmyk(${cy}%, ${mg}%, ${yl}%, ${kp}%)`;
+}
+
+export function colorContrastInk(raw: string): "light" | "dark" {
+  const c = parseHexColor(raw);
+  if (!c) return "light";
+  const yiq = (c.r * 299 + c.g * 587 + c.b * 114) / 1000;
+  return yiq >= 150 ? "dark" : "light";
 }
 
 export function tryFormatJson(
@@ -545,6 +574,25 @@ export function clearUnpinnedClipboard(entries: readonly ClipboardEntry[]): Clip
   return next;
 }
 
+export function countClipboardByFilter(entries: readonly ClipboardEntry[]): Record<ClipboardFilter, number> {
+  const counts: Record<ClipboardFilter, number> = {
+    all: entries.length,
+    text: 0,
+    code: 0,
+    links: 0,
+    images: 0,
+    pinned: 0,
+  };
+  for (const e of entries) {
+    if (e.pinned) counts.pinned++;
+    if (e.kind === "text") counts.text++;
+    else if (e.kind === "code") counts.code++;
+    else if (e.kind === "link") counts.links++;
+    else if (e.kind === "image") counts.images++;
+  }
+  return counts;
+}
+
 export function filterClipboardEntries(
   entries: readonly ClipboardEntry[],
   query = "",
@@ -554,6 +602,8 @@ export function filterClipboardEntries(
   return [...entries]
     .filter((e) => {
       if (filter === "pinned" && !e.pinned) return false;
+      if (filter === "text" && e.kind !== "text") return false;
+      if (filter === "code" && e.kind !== "code") return false;
       if (filter === "links" && e.kind !== "link") return false;
       if (filter === "images" && e.kind !== "image") return false;
       if (q && !e.text.toLowerCase().includes(q)) return false;

@@ -33,7 +33,8 @@ export type IslandViewName =
   | "airadoro"
   | "convert"
   | "camera"
-  | "shelf";
+  | "shelf"
+  | "send";
 
 export type BotStateName =
   | "idle"
@@ -106,26 +107,28 @@ export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
   // After an update: what the new version brings, then "Your Coucou so far".
   // Taller than a card, for two rows of items with their line.
   whatsNew: { height: 244, botX: 62, botY: null, botDiameter: 58, agentMode: "none" },
-  // A new Claude Code session: Mochi on the left, the project and the prompt (Mac: .launch).
-  launch: { height: 272, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  // A new Claude Code session: single clean Antigravity-style composer.
+  launch: { height: 224, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Daily calendar & task planner: top bar Mochi, Notes split view below.
   agenda: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Scheduled task reminder pop-up: Mochi on the left, task + Done / Snooze buttons on the right.
   reminder: { height: 212, botX: 62, botY: null, botDiameter: 58, agentMode: "none" },
   // Live local weather & air quality: top bar Mochi, atmospheric card + forecast below.
-  weather: { height: 356, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  weather: { height: 338, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Clipboard history manager: top bar Mochi, clean clip list below.
   clipboard: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Dedicated full-bleed artwork music stage + live synced lyric headline.
   music: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Dedicated Airadoro focus timer view.
-  airadoro: { height: 280, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  airadoro: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Local file converter (FFmpeg, LibreOffice headless, Pandoc).
-  convert: { height: 296, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  convert: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Quick Camera Mirror (live preview, photo capture, video recording).
-  camera: { height: 318, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  camera: { height: 312, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // File Shelf / Staging Tray (Dropover-style multi-file parking & bulk actions).
   shelf: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  // Wireless LAN file transfer (LocalSend v2 + QR Web Drop).
+  send: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
 };
 
 // The upload views above are only the fallback geometry. Once a file is actually

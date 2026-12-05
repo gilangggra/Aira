@@ -123,6 +123,8 @@ export function buildAiradoroCard(): AiradoroCardHost {
   row.style.display = "flex";
   row.style.alignItems = "center";
   row.style.justifyContent = "space-between";
+  row.style.flexWrap = "wrap";
+  row.style.gap = "8px";
   row.style.marginTop = "8px";
 
   const bannerEl = h("div", { class: "airadoro-banner" });
@@ -238,7 +240,7 @@ export function buildAiradoroCard(): AiradoroCardHost {
     if (snap.phase === "idle") {
       const workMins = loadStoredMinutes(AIRADORO_STORAGE_WORK, DEFAULT_WORK_MINUTES);
       const durSeg = h("div", { class: "airadoro-dur-seg" });
-      for (const mins of [15, 25, 45]) {
+      for (const mins of [15, 25, 45, 60]) {
         durSeg.append(
           h("button", {
             type: "button",
@@ -247,6 +249,7 @@ export function buildAiradoroCard(): AiradoroCardHost {
             onclick: () => {
               saveStoredMinutes(AIRADORO_STORAGE_WORK, mins);
               sync();
+              State.notify();
             },
           }),
         );
@@ -292,7 +295,7 @@ export function buildAiradoroCard(): AiradoroCardHost {
 
 export function buildAiradoroView(actions: ViewActions): ViewHost {
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const RING_R = 54;
+  const RING_R = 48;
   const RING_CIRC = 2 * Math.PI * RING_R;
 
   const backBtn = h(
@@ -313,6 +316,22 @@ export function buildAiradoroView(actions: ViewActions): ViewHost {
   ringSvg.setAttribute("viewBox", "0 0 128 128");
   ringSvg.setAttribute("class", "airadoro-ring-svg");
 
+  const ticksGroup = document.createElementNS(SVG_NS, "g");
+  ticksGroup.setAttribute("class", "airadoro-dial-ticks");
+  for (let i = 0; i < 24; i++) {
+    const angle = (i / 24) * Math.PI * 2;
+    const major = i % 6 === 0;
+    const r1 = major ? 56 : 58;
+    const r2 = 61;
+    const tick = document.createElementNS(SVG_NS, "line");
+    tick.setAttribute("x1", (64 + Math.cos(angle) * r1).toFixed(2));
+    tick.setAttribute("y1", (64 + Math.sin(angle) * r1).toFixed(2));
+    tick.setAttribute("x2", (64 + Math.cos(angle) * r2).toFixed(2));
+    tick.setAttribute("y2", (64 + Math.sin(angle) * r2).toFixed(2));
+    tick.setAttribute("class", major ? "airadoro-dial-tick major" : "airadoro-dial-tick");
+    ticksGroup.append(tick);
+  }
+
   const ringBg = document.createElementNS(SVG_NS, "circle");
   ringBg.setAttribute("cx", "64");
   ringBg.setAttribute("cy", "64");
@@ -327,7 +346,13 @@ export function buildAiradoroView(actions: ViewActions): ViewHost {
   ringFg.style.strokeDasharray = `${RING_CIRC.toFixed(2)}`;
   ringFg.style.strokeDashoffset = `${RING_CIRC.toFixed(2)}`;
 
-  ringSvg.append(ringBg, ringFg);
+  const ringKnob = document.createElementNS(SVG_NS, "circle");
+  ringKnob.setAttribute("cx", String(64 + RING_R));
+  ringKnob.setAttribute("cy", "64");
+  ringKnob.setAttribute("r", "3.5");
+  ringKnob.setAttribute("class", "airadoro-dial-knob");
+
+  ringSvg.append(ticksGroup, ringBg, ringFg, ringKnob);
 
   const clockEl = h("div", { class: "airadoro-ring-clock", text: "25:00" });
   const phaseLabel = h("div", { class: "airadoro-ring-phase", text: t("Ready") });
@@ -397,7 +422,12 @@ export function buildAiradoroView(actions: ViewActions): ViewHost {
     const ratio = snap.phase === "idle"
       ? 0
       : Math.min(1, Math.max(0, (total - seconds) / Math.max(1, total)));
+    ringFg.style.opacity = snap.phase === "idle" ? "0" : "1";
     ringFg.style.strokeDashoffset = `${(RING_CIRC * (1 - ratio)).toFixed(2)}`;
+    const knobAngle = ratio * Math.PI * 2;
+    ringKnob.setAttribute("cx", (64 + Math.cos(knobAngle) * RING_R).toFixed(2));
+    ringKnob.setAttribute("cy", (64 + Math.sin(knobAngle) * RING_R).toFixed(2));
+    ringKnob.style.opacity = snap.phase === "idle" ? "0.45" : "1";
     metaBadge.textContent = snap.phase === "idle"
       ? `${Math.round(config.work / 60)}m`
       : `${Math.round(ratio * 100)}%`;
@@ -457,7 +487,7 @@ export function buildAiradoroView(actions: ViewActions): ViewHost {
       clear(controlsEl);
       if (snap.phase === "idle") {
         const durSeg = h("div", { class: "airadoro-dur-seg" });
-        for (const mins of [15, 25, 45]) {
+        for (const mins of [15, 25, 45, 60]) {
           durSeg.append(
             h("button", {
               type: "button",
@@ -467,6 +497,7 @@ export function buildAiradoroView(actions: ViewActions): ViewHost {
                 actions.blip();
                 saveStoredMinutes(AIRADORO_STORAGE_WORK, mins);
                 sync();
+                State.notify();
               },
             }),
           );

@@ -54,8 +54,18 @@ class AiradoroManager {
     return State.settings.activeIntegrations.includes(AIRADORO_ID);
   }
 
+  private ensurePillActive(): boolean {
+    if (this.isPillActive()) return true;
+    const next = toggleDeclared(State.settings, AIRADORO_ID, State.os);
+    if (!next) return false;
+    State.settings.activeIntegrations = next;
+    State.loadIntegrationTasks();
+    void Bridge.saveSettings(State.settings);
+    return true;
+  }
+
   begin() {
-    if (!this.isPillActive()) return;
+    if (!this.ensurePillActive()) return;
     const config = getAiradoroConfig();
     const { snap, events } = AiradoroEngine.start(config);
     this.snap = snap;
@@ -69,13 +79,7 @@ class AiradoroManager {
 
   /** Enables Airadoro if needed and starts a focus session for a specific task. */
   startForTask(title: string, taskId?: string): boolean {
-    if (!this.isPillActive()) {
-      const next = toggleDeclared(State.settings, AIRADORO_ID, State.os);
-      if (!next) return false;
-      State.settings.activeIntegrations = next;
-      State.loadIntegrationTasks();
-      void Bridge.saveSettings(State.settings);
-    }
+    if (!this.ensurePillActive()) return false;
     this.activeTask = title.trim() || null;
     this.activeTaskId = taskId ?? null;
     this.begin();

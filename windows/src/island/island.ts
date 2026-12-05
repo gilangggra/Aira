@@ -28,6 +28,7 @@ import { dueAgendaReminders, loadAgendaTasks, markReminderNotified, pendingCount
 import { dayKey } from "../core/calendar";
 import { Weather, WEATHER_TTL_SEC, resolveDayPhase, wmoCondition } from "../core/weather";
 import { Clipboard } from "../core/clipboard";
+import { SendQueue } from "../core/send";
 import { FileShelf } from "../core/shelf";
 import { AIRADORO_ID, AiradoroEngine } from "../core/airadoro";
 import { Airadoro } from "./airadoro";
@@ -124,7 +125,7 @@ const BOT_SIDE = 24;
 const HIT_MARGIN = 14;
 
 /** The views with a text field: the island takes the keyboard while one is on. */
-const TYPING_VIEWS: ReadonlySet<IslandViewName> = new Set(["prompt", "launch", "agenda", "clipboard"]);
+const TYPING_VIEWS: ReadonlySet<IslandViewName> = new Set(["prompt", "launch", "agenda", "clipboard", "send"]);
 
 /** Modal/alert views where the bottom navigation dock steps aside so card actions fill cleanly. */
 const DOCK_HIDDEN_VIEWS: ReadonlySet<IslandViewName> = new Set([
@@ -636,9 +637,7 @@ export class Island {
       class: "music-backdrop-art",
       alt: "",
       draggable: "false",
-      crossOrigin: "anonymous",
     }) as HTMLImageElement;
-    this.musicBackdropImg.addEventListener("load", () => this.applyMusicPalette());
     this.musicBackdrop = h(
       "div",
       { class: "music-backdrop" },
@@ -821,6 +820,10 @@ export class Island {
       this.fsm.forceHome();
     }
     view = this.allowedView(view);
+    if (view === "launch" && State.settings.featureChat !== false && State.settings.featureAgents !== false) {
+      view = "prompt";
+      window.dispatchEvent(new CustomEvent("aira:prompt-mode", { detail: "agent" }));
+    }
     this.stopSequenceIfLeaving(view);
     if (view !== "overview") closePlanCard();
     State.view = view;
@@ -832,6 +835,10 @@ export class Island {
 
   setView(view: IslandViewName) {
     view = this.allowedView(view);
+    if (view === "launch" && State.settings.featureChat !== false && State.settings.featureAgents !== false) {
+      view = "prompt";
+      window.dispatchEvent(new CustomEvent("aira:prompt-mode", { detail: "agent" }));
+    }
     this.stopSequenceIfLeaving(view);
     if (view !== "overview") closePlanCard();
     if (State.mode !== "expanded") {
@@ -1070,6 +1077,16 @@ export class Island {
           }
           this.engine.animateMorph(0);
           this.setView(State.defaultView());
+          return;
+        }
+        if (State.view === "send") {
+          UploadSeq.deactivate();
+          this.engine.animateMorph(0);
+          void SendQueue.addPaths(paths).then(() => {
+            this.engine.gulp();
+            Sound.play("approve");
+            this.engine.triggerEmote("happy");
+          });
           return;
         }
         // When dropping multiple files or dropping directly onto the File Shelf view,
@@ -2123,7 +2140,7 @@ export class Island {
       if (cover) {
         if (this.musicBackdropImg.getAttribute("src") !== cover) {
           this.musicBackdropImg.setAttribute("src", cover);
-          if (this.musicBackdropImg.complete) this.applyMusicPalette();
+          this.applyMusicPalette(cover);
         }
         this.musicBackdrop.classList.add("has-art");
       } else {
@@ -2447,33 +2464,38 @@ export class Island {
     this.alert("reminder");
   }
 
-  /** Samples the loaded album cover into a 16x16 canvas and updates CSS gradient vars. */
-  private applyMusicPalette() {
-    const img = this.musicBackdropImg;
-    if (!img.complete || img.naturalWidth === 0 || img.naturalHeight === 0) return;
-    try {
-      const canvas = document.createElement("canvas");
-      canvas.width = 16;
-      canvas.height = 16;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return;
-      ctx.drawImage(img, 0, 0, 16, 16);
-      const palette = extractArtworkPalette(ctx.getImageData(0, 0, 16, 16).data);
-      if (!palette) {
+  /** Samples album artwork via a detached CORS image (without blocking backdrop rendering). */
+  private applyMusicPalette(coverUrl: string) {
+    const sampleImg = new Image();
+    sampleImg.crossOrigin = "anonymous";
+    sampleImg.onload = () => {
+      if (this.musicBackdropImg.getAttribute("src") !== coverUrl) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 16;
+        canvas.height = 16;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+        ctx.drawImage(sampleImg, 0, 0, 16, 16);
+        const palette = extractArtworkPalette(ctx.getImageData(0, 0, 16, 16).data);
+        if (!palette) {
+          this.clearMusicPalette();
+          return;
+        }
+        const [r1, g1, b1] = palette.primary;
+        const [r2, g2, b2] = palette.secondary;
+        this.islandEl.style.setProperty("--music-grad-1", `rgba(${r1}, ${g1}, ${b1}, 0.64)`);
+        this.islandEl.style.setProperty("--music-grad-2", `rgba(${r2}, ${g2}, ${b2}, 0.48)`);
+        this.islandEl.style.setProperty(
+          "--music-ear",
+          `rgba(${Math.round(r1 * 0.34 + 12)}, ${Math.round(g1 * 0.34 + 13)}, ${Math.round(b1 * 0.34 + 16)}, 0.96)`,
+        );
+      } catch {
         this.clearMusicPalette();
-        return;
       }
-      const [r1, g1, b1] = palette.primary;
-      const [r2, g2, b2] = palette.secondary;
-      this.islandEl.style.setProperty("--music-grad-1", `rgba(${r1}, ${g1}, ${b1}, 0.56)`);
-      this.islandEl.style.setProperty("--music-grad-2", `rgba(${r2}, ${g2}, ${b2}, 0.42)`);
-      this.islandEl.style.setProperty(
-        "--music-ear",
-        `rgba(${Math.round(r1 * 0.34 + 12)}, ${Math.round(g1 * 0.34 + 13)}, ${Math.round(b1 * 0.34 + 16)}, 0.96)`,
-      );
-    } catch {
-      this.clearMusicPalette();
-    }
+    };
+    sampleImg.onerror = () => this.clearMusicPalette();
+    sampleImg.src = coverUrl;
   }
 
   private clearMusicPalette() {

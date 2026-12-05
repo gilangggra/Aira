@@ -7,11 +7,17 @@ import { Bridge, IS_TAURI } from "../core/bridge";
 import { dayKey } from "../core/calendar";
 import {
   Clipboard,
+  colorContrastInk,
+  countClipboardByFilter,
   filterClipboardEntries,
   formatClipboardAge,
   getSmartClipboardActions,
+  hexToCmykString,
+  hexToHslString,
+  hexToRgbString,
   isSensitiveClipboardText,
   maskSensitiveText,
+  normalizeHexColor,
   type ClipboardEntry,
   type ClipboardFilter,
   type SmartClipboardAction,
@@ -104,34 +110,43 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
   function moveSelection(delta: number) {
     if (visibleItems.length === 0) return;
     selectedIdx = (selectedIdx + delta + visibleItems.length) % visibleItems.length;
-    const rows = listEl.querySelectorAll<HTMLElement>(".clip-item, .clip-img-tile");
+    const rows = listEl.querySelectorAll<HTMLElement>(".clip-card");
     rows.forEach((row, idx) => {
       const on = idx === selectedIdx;
       row.classList.toggle("selected", on);
-      if (on) row.scrollIntoView({ block: "nearest" });
+      if (on) row.scrollIntoView({ inline: "nearest", block: "nearest" });
     });
     renderSmartBar();
   }
 
   const filterDefs: Array<{ id: ClipboardFilter; label: ReturnType<typeof tl> }> = [
     { id: "all", label: tl("All") },
-    { id: "pinned", label: tl("Pinned") },
+    { id: "text", label: tl("Text") },
+    { id: "code", label: tl("Code") },
     { id: "links", label: tl("Links") },
     { id: "images", label: tl("Images") },
+    { id: "pinned", label: tl("Pinned") },
   ];
+  const filterCounts = new Map<ClipboardFilter, HTMLElement>();
   const filterBtns = filterDefs.map((f) => {
-    const btn = h("button", {
-      type: "button",
-      class: f.id === filter ? "clip-ftab on" : "clip-ftab",
-      text: f.label,
-      onclick: () => {
-        actions.blip();
-        filter = f.id;
-        selectedIdx = 0;
-        for (const b of filterBtns) b.classList.toggle("on", b.dataset.filter === filter);
-        renderList();
+    const countSpan = h("span", { class: "clip-fcount", text: "0" });
+    filterCounts.set(f.id, countSpan);
+    const btn = h(
+      "button",
+      {
+        type: "button",
+        class: f.id === filter ? "clip-ftab on" : "clip-ftab",
+        onclick: () => {
+          actions.blip();
+          filter = f.id;
+          selectedIdx = 0;
+          for (const b of filterBtns) b.classList.toggle("on", b.dataset.filter === filter);
+          renderList();
+        },
       },
-    });
+      h("span", { text: f.label }),
+      countSpan,
+    );
     btn.dataset.filter = f.id;
     return btn;
   });
@@ -170,19 +185,34 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
     pauseBtn,
   );
 
-  const listEl = h("div", { class: "clip-list" });
+  const listEl = h("div", { class: "clip-list deck" });
+  listEl.addEventListener("wheel", (e: WheelEvent) => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && listEl.scrollWidth > listEl.clientWidth) {
+      e.preventDefault();
+      listEl.scrollLeft += e.deltaY;
+    }
+  });
   const smartBarEl = h("div", { class: "clip-smart-bar" });
+  const colorDrawerEl = h("div", { class: "clip-color-drawer", hidden: "true" });
   const qrOverlayEl = h("div", { class: "clip-qr-overlay", hidden: "true" });
   const footerEl = h("div", { class: "clip-footer" }, smartBarEl, clearBtn);
-  const shell = h("div", { class: "clip-shell" }, toolbar, listEl, footerEl, qrOverlayEl);
+  const shell = h("div", { class: "clip-shell" }, toolbar, listEl, colorDrawerEl, footerEl, qrOverlayEl);
   const el = h("div", { class: "view clip-view" }, shell);
 
   let smartFeedback: string | null = null;
   let smartFeedbackTimer: number | null = null;
+  let inspectedColorRaw: string | null = null;
+
+  function closeColorDrawer() {
+    inspectedColorRaw = null;
+    colorDrawerEl.hidden = true;
+    clear(colorDrawerEl);
+  }
 
   function closeQrOverlay() {
     qrOverlayEl.hidden = true;
     clear(qrOverlayEl);
+    closeColorDrawer();
   }
 
   async function openQrOverlay(text: string) {
@@ -229,6 +259,93 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
       clear(qrBox);
       qrBox.append(h("span", { class: "clip-qr-loading", text: t("Unable to generate QR") }));
     }
+  }
+
+  function openColorInspectorOverlay(rawColor: string) {
+    if (inspectedColorRaw === rawColor && !colorDrawerEl.hidden) {
+      closeColorDrawer();
+      return;
+    }
+    inspectedColorRaw = rawColor;
+    clear(colorDrawerEl);
+    colorDrawerEl.hidden = false;
+    const hexNorm = normalizeHexColor(rawColor) ?? rawColor.trim().toUpperCase();
+    const rgb = hexToRgbString(rawColor) ?? "";
+    const cmyk = hexToCmykString(rawColor) ?? "";
+    const hsl = hexToHslString(rawColor) ?? "";
+
+    const closeBtn = h(
+      "button",
+      {
+        type: "button",
+        class: "clip-qr-close",
+        title: tl("Close"),
+        onclick: (e: Event) => {
+          e.stopPropagation();
+          actions.blip();
+          closeColorDrawer();
+        },
+      },
+      svg(ICONS.xmark, 11),
+    );
+    const copyPrimaryBtn = h("button", {
+      type: "button",
+      class: "clip-smart-chip",
+      text: tl("Copy"),
+      onclick: async (e: Event) => {
+        e.stopPropagation();
+        actions.blip();
+        await Clipboard.copyToSystem(hexNorm);
+        closeColorDrawer();
+      },
+    });
+    const head = h(
+      "div",
+      { class: "clip-color-head" },
+      h(
+        "div",
+        { class: "clip-color-title-wrap" },
+        h("span", { class: "clip-card-dot", style: `background:${rawColor.trim()}` }),
+        h("span", { class: "clip-qr-title", text: t("Color") }),
+        h("span", { class: "clip-color-banner-pill", style: `background:${rawColor.trim()}` }),
+      ),
+      h("div", { class: "clip-img-head-acts" }, copyPrimaryBtn, closeBtn),
+    );
+
+    const formats: Array<[string, string]> = [
+      ["HEX", hexNorm],
+      ["RGB", rgb],
+      ["CMYK", cmyk],
+      ["HSL", hsl],
+    ].filter((pair): pair is [string, string] => Boolean(pair[1]));
+
+    const rowsEl = h("div", { class: "clip-color-grid" });
+    for (const [label, val] of formats) {
+      const valBtn = h(
+        "button",
+        {
+          type: "button",
+          class: "clip-color-row",
+          title: tl("Copy"),
+          onclick: async (e: Event) => {
+            e.stopPropagation();
+            actions.blip();
+            const ok = await Clipboard.copyToSystem(val);
+            if (!ok) return;
+            valSpan.textContent = `✓ ${t("Copied")}`;
+            window.setTimeout(() => {
+              valSpan.textContent = val;
+            }, 1100);
+          },
+        },
+        h("span", { class: "clip-color-k", text: label }),
+      );
+      const valSpan = h("span", { class: "clip-color-v", text: val });
+      valBtn.append(valSpan);
+      rowsEl.append(valBtn);
+    }
+
+    colorDrawerEl.append(head, rowsEl);
   }
 
   async function openImagePreviewOverlay(entry: ClipboardEntry) {
@@ -379,6 +496,20 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
     smartBarEl.append(h("span", { class: "clip-smart-label", text: t("Smart") }));
 
     const chips = h("div", { class: "clip-smart-chips" });
+    if (entry.kind === "color" && !entry.sensitive) {
+      chips.append(
+        h("button", {
+          type: "button",
+          class: "clip-smart-chip",
+          text: tl("Inspect"),
+          onclick: (e: Event) => {
+            e.stopPropagation();
+            actions.blip();
+            openColorInspectorOverlay(entry.text);
+          },
+        }),
+      );
+    }
     for (const act of smartActions) {
       const chip = h(
         "button",
@@ -404,10 +535,13 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
   }
 
   el.addEventListener("keydown", (e: KeyboardEvent) => {
-    if (e.key === "ArrowDown") {
+    if (!qrOverlayEl.hidden && e.key !== "Escape") {
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
       e.preventDefault();
       moveSelection(1);
-    } else if (e.key === "ArrowUp") {
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
       e.preventDefault();
       moveSelection(-1);
     } else if (e.key === "Enter") {
@@ -421,6 +555,8 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
       e.stopPropagation();
       if (!qrOverlayEl.hidden) {
         closeQrOverlay();
+      } else if (!colorDrawerEl.hidden) {
+        closeColorDrawer();
       } else if (searchInput.value) {
         searchInput.value = "";
         query = "";
@@ -439,10 +575,25 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
     pauseBtn.textContent = paused ? t("Resume") : t("Pause");
     const hasUnpinned = Clipboard.entries.some((e) => !e.pinned);
     clearBtn.disabled = !hasUnpinned;
+
+    const counts = countClipboardByFilter(Clipboard.entries);
+    for (const [id, span] of filterCounts.entries()) {
+      const c = counts[id];
+      span.textContent = `${c}`;
+      span.style.display = c > 0 || id === "all" ? "" : "none";
+    }
   }
 
   function previewText(raw: string): string {
     return raw.trim().replace(/\s+/g, " ");
+  }
+
+  function linkHost(raw: string): string {
+    try {
+      return new URL(raw.trim()).hostname.replace(/^www\./, "");
+    } catch {
+      return raw.trim();
+    }
   }
 
   function renderEntry(entry: ClipboardEntry, index: number): HTMLElement {
@@ -450,47 +601,6 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
     const isSelected = index === selectedIdx;
     const sensitive = entry.sensitive ?? isSensitiveClipboardText(entry.text);
     const isMasked = sensitive && !revealedIds.has(entry.id);
-
-    const badge = isMasked
-      ? h("span", { class: "clip-kind-badge secret", title: tl("Sensitive") }, makeLockSvg())
-      : entry.kind === "image"
-        ? entry.imageThumb
-          ? h("img", { class: "clip-thumb", src: entry.imageThumb, alt: entry.text })
-          : h("span", { class: "clip-kind-pill img", text: tl("Image") })
-        : entry.kind === "color"
-          ? h("span", { class: "clip-swatch", style: `background:${entry.text.trim()}` })
-          : entry.kind === "link"
-            ? h("span", { class: "clip-kind-pill link" }, makeLinkSvg(), h("span", { text: tl("Link") }))
-            : entry.kind === "code"
-              ? h("span", { class: "clip-kind-pill code", text: tl("Code") })
-              : entry.pinned
-                ? h("span", { class: "clip-kind-pill pin", text: tl("Pinned") })
-                : h("span", { class: "clip-kind-pill text", text: tl("Text") });
-
-    const meta = isCopied
-      ? h("span", { class: "clip-copied-tag", text: `✓ ${t("Copied")}` })
-      : h("span", {
-          class: "clip-meta",
-          text: formatClipboardAge(entry.copiedAt).toUpperCase(),
-        });
-
-    const previewCls = isMasked
-      ? "clip-preview masked"
-      : entry.kind === "code"
-        ? "clip-preview code"
-        : "clip-preview";
-
-    const displayText = isMasked
-      ? maskSensitiveText(entry.text)
-      : entry.kind === "image"
-        ? `${t("Image")} · ${entry.imageWidth ?? "?"}×${entry.imageHeight ?? "?"}`
-        : previewText(entry.text);
-
-    const main = h(
-      "div",
-      { class: "clip-main" },
-      h("div", { class: previewCls, text: displayText }),
-    );
 
     const previewBtn =
       entry.kind === "image" && (entry.imageThumb || entry.imagePath)
@@ -509,6 +619,20 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
             svg(ICONS.eye, 11, { stroke: 1.8 }),
           )
         : null;
+
+    const copyCardBtn = h(
+      "button",
+      {
+        type: "button",
+        class: "clip-act",
+        title: tl("Copy"),
+        onclick: (e: Event) => {
+          e.stopPropagation();
+          void copyAndCollapse(entry);
+        },
+      },
+      svg(ICONS.clipboard, 10, { stroke: 1.8 }),
+    );
 
     const revealBtn = sensitive
       ? h(
@@ -622,9 +746,74 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
       svg(ICONS.xmark, 10),
     );
 
-    const rowCls = [
-      "clip-item",
-      entry.kind === "image" ? "is-image" : "",
+    // Build card body by entry type (matching Sora Notch Clipboard cards)
+    let bodyEl: HTMLElement;
+    const isColorCard = entry.kind === "color" && !isMasked;
+    const hexTrim = entry.text.trim();
+    if (isMasked) {
+      bodyEl = h(
+        "div",
+        { class: "clip-card-body masked" },
+        h("span", { class: "clip-card-secret-ico" }, makeLockSvg()),
+        h("div", { class: "clip-card-txt masked", text: maskSensitiveText(entry.text) }),
+      );
+    } else if (entry.kind === "image") {
+      bodyEl = h(
+        "div",
+        { class: "clip-card-body image" },
+        entry.imageThumb
+          ? h("img", { class: "clip-card-img", src: entry.imageThumb, alt: entry.text })
+          : h("div", { class: "clip-card-img-empty", text: t("Image") }),
+      );
+    } else if (isColorCard) {
+      bodyEl = h(
+        "div",
+        { class: "clip-card-body color" },
+        h("div", { class: "clip-card-hex", text: hexTrim.toUpperCase() }),
+      );
+    } else if (entry.kind === "link") {
+      bodyEl = h(
+        "div",
+        { class: "clip-card-body link" },
+        h("div", { class: "clip-card-host", text: linkHost(entry.text) }),
+        h("div", { class: "clip-card-url", text: previewText(entry.text) }),
+      );
+    } else if (entry.kind === "code") {
+      bodyEl = h(
+        "div",
+        { class: "clip-card-body code" },
+        h("pre", { class: "clip-card-code", text: entry.text.trim().slice(0, 260) }),
+      );
+    } else {
+      bodyEl = h(
+        "div",
+        { class: "clip-card-body text" },
+        h("div", { class: "clip-card-txt", text: previewText(entry.text) }),
+      );
+    }
+
+    const kindBadge = isMasked
+      ? h("span", { class: "clip-card-kind" }, makeLockSvg(), h("span", { text: tl("Sensitive") }))
+      : entry.kind === "image"
+        ? h("span", { class: "clip-card-kind", text: `${t("Image")} · ${entry.imageWidth ?? "?"}×${entry.imageHeight ?? "?"}` })
+        : entry.kind === "color"
+          ? h("span", { class: "clip-card-kind" }, h("i", { class: "clip-card-dot", style: `background:${hexTrim}` }), h("span", { text: t("Color") }))
+          : entry.kind === "link"
+            ? h("span", { class: "clip-card-kind" }, makeLinkSvg(), h("span", { text: tl("Link") }))
+            : entry.kind === "code"
+              ? h("span", { class: "clip-card-kind", text: tl("Code") })
+              : h("span", { class: "clip-card-kind", text: tl("Text") });
+
+    const metaEl = isCopied
+      ? h("span", { class: "clip-copied-tag", text: `✓ ${t("Copied")}` })
+      : h("span", {
+          class: "clip-card-age",
+          text: formatClipboardAge(entry.copiedAt),
+        });
+
+    const cardCls = [
+      "clip-card",
+      `kind-${isMasked ? "masked" : entry.kind}`,
       isCopied ? "copied" : "",
       entry.pinned ? "pinned" : "",
       isSelected ? "selected" : "",
@@ -632,64 +821,53 @@ export function buildClipboardView(actions: ViewActions): ViewHost {
       .filter(Boolean)
       .join(" ");
 
-    if (filter === "images" && entry.kind === "image") {
-      const tile = h(
-        "div",
-        {
-          class: `clip-img-tile${isSelected ? " selected" : ""}${isCopied ? " copied" : ""}${entry.pinned ? " pinned" : ""}`,
-          onmouseenter: () => {
-            if (selectedIdx !== index) {
-              selectedIdx = index;
-              listEl.querySelectorAll<HTMLElement>(".clip-img-tile").forEach((r, i) => {
-                r.classList.toggle("selected", i === selectedIdx);
-              });
-              renderSmartBar();
-            }
-          },
-          onclick: () => void copyAndCollapse(entry),
-        },
-        entry.imageThumb
-          ? h("img", { class: "clip-img-tile-img", src: entry.imageThumb, alt: entry.text })
-          : h("div", { class: "clip-img-tile-empty", text: t("Image") }),
-        h(
-          "div",
-          { class: "clip-img-tile-bar" },
-          h("span", {
-            class: "clip-img-tile-dim",
-            text: isCopied ? `✓ ${t("Copied")}` : `${entry.imageWidth ?? "?"}×${entry.imageHeight ?? "?"}`,
-          }),
-          h("div", { class: "clip-actions" }, previewBtn, pinBtn, chatBtn, delBtn),
-        ),
-      );
-      return tile;
-    }
-
-    const row = h(
+    const card = h(
       "div",
       {
-        class: rowCls,
+        class: cardCls,
         onmouseenter: () => {
           if (selectedIdx !== index) {
             selectedIdx = index;
-            listEl.querySelectorAll<HTMLElement>(".clip-item").forEach((r, i) => {
+            listEl.querySelectorAll<HTMLElement>(".clip-card").forEach((r, i) => {
               r.classList.toggle("selected", i === selectedIdx);
             });
             renderSmartBar();
           }
         },
-        onclick: () => void copyAndCollapse(entry),
+        onclick: () => {
+          if (isColorCard) {
+            actions.blip();
+            openColorInspectorOverlay(entry.text);
+            return;
+          }
+          void copyAndCollapse(entry);
+        },
       },
-      badge,
-      main,
-      meta,
-      h("div", { class: "clip-actions" }, previewBtn, revealBtn, pinBtn, openBtn, agendaBtn, chatBtn, delBtn),
+      h(
+        "div",
+        { class: "clip-card-acts" },
+        copyCardBtn,
+        previewBtn,
+        revealBtn,
+        pinBtn,
+        openBtn,
+        agendaBtn,
+        chatBtn,
+        delBtn,
+      ),
+      entry.pinned ? h("span", { class: "clip-card-pin-mark" }, makePinSvg()) : null,
+      bodyEl,
+      h("div", { class: "clip-card-foot" }, kindBadge, metaEl),
     );
-    return row;
+    if (isColorCard) {
+      card.style.background = hexTrim;
+      card.dataset.ink = colorContrastInk(hexTrim);
+    }
+    return card;
   }
 
   function renderList() {
     clear(listEl);
-    listEl.classList.toggle("grid", filter === "images");
     const items = filterClipboardEntries(Clipboard.entries, query, filter);
     visibleItems = items;
     if (items.length === 0) {
