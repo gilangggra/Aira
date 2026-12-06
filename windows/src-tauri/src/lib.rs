@@ -40,6 +40,7 @@ mod platform;
 #[cfg(target_os = "linux")]
 mod portal;
 mod recap;
+mod screen_ocr;
 mod secrets;
 mod shelf;
 mod session_window;
@@ -48,6 +49,7 @@ mod shortcuts;
 mod sounds;
 mod speech;
 mod spotify;
+mod system_hud;
 mod tray;
 mod update;
 mod voice;
@@ -1165,6 +1167,9 @@ pub fn run() {
             update::update_dismiss,
             update::update_install,
             update::update_open_page,
+            system_hud::system_hud_snapshot,
+            screen_ocr::screen_snip_ocr,
+            screen_ocr::ocr_image_file,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -1178,6 +1183,7 @@ pub fn run() {
             flow::setup(&handle);
             notes::setup(&handle);
             clipboard::setup(&handle);
+            system_hud::setup(&handle);
 
             if let Some(win) = island::window(&handle) {
                 // Where Tauri takes the drop itself (Linux), its paths are the

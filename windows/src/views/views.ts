@@ -98,6 +98,8 @@ export interface ViewActions {
   sendFileToChat?(name: string, path: string): void;
   /** Opens a native file picker for local file conversion. */
   pickConvertFile?(): void;
+  /** Captures a screen region with local Windows OCR and attaches it to Ask AI. */
+  snipScreen?(): void;
 }
 
 export interface ViewHost {
@@ -202,6 +204,19 @@ export function buildHeader(actions: ViewActions): ViewHeader {
     },
     svg(ICONS.gearLine, 14, { stroke: 1.7 }),
   );
+  const snipBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "dock-icon-btn header-util-btn",
+      title: tl("Snip & OCR"),
+      onclick: () => {
+        actions.blip();
+        actions.snipScreen?.();
+      },
+    },
+    svg(ICONS.snip, 14, { stroke: 1.7 }),
+  );
   const soundBtn = h(
     "button",
     { type: "button", class: "dock-icon-btn header-util-btn", title: tl("Mute"), onclick: () => actions.toggleSound() },
@@ -213,7 +228,7 @@ export function buildHeader(actions: ViewActions): ViewHeader {
     svg(ICONS.xmark, 14),
   );
 
-  const headerActions = h("div", { class: "header-actions" }, planPills, topAgentDot, topClock, soundBtn, gearBtn);
+  const headerActions = h("div", { class: "header-actions" }, planPills, topAgentDot, topClock, snipBtn, soundBtn, gearBtn);
   const el = h("div", { id: "header" }, topLeftBtn, topCenterSpacer, headerActions);
 
   // ── Bottom frosted dock bar ─────────────────────────────────────────────────

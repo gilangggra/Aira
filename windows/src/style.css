@@ -12480,3 +12480,210 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   justify-content: center;
   gap: 5px;
 }
+
+/* ── Live System HUD (Volume / Battery Toast) & Privacy Dots ─────────────── */
+
+#system-hud {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.94);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(14, 16, 20, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+}
+
+#island[data-mode="expanded"] #system-hud {
+  top: 20px;
+}
+
+#system-hud.on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+#island.hud-on #closed,
+#island.hud-on #compact-lyric {
+  opacity: 0 !important;
+}
+
+.sys-hud-ico {
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.92);
+  flex: 0 0 auto;
+}
+
+#system-hud.is-charging .sys-hud-ico {
+  color: #30d158;
+}
+
+#system-hud.is-low .sys-hud-ico {
+  color: #ff453a;
+}
+
+#system-hud.is-muted .sys-hud-ico {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.sys-hud-lbl {
+  font: 600 10.5px/1 var(--font);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.sys-hud-track {
+  width: 96px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.sys-hud-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: width 0.12s ease-out;
+}
+
+.sys-hud-val {
+  font: 600 10.5px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.84);
+  min-width: 28px;
+  text-align: right;
+}
+
+#privacy-dots {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+#privacy-dots.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.priv-dot {
+  display: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.priv-dot.on {
+  display: block;
+}
+
+.priv-dot.mic {
+  background: #ff9f0a;
+  box-shadow: 0 0 6px rgba(255, 159, 10, 0.85);
+}
+
+.priv-dot.cam {
+  background: #30d158;
+  box-shadow: 0 0 6px rgba(48, 209, 88, 0.85);
+}
+
+/* ── Screen Snip & Local OCR Banner in Ask ───────────────────────────────── */
+
+.ag-ocr-banner[hidden] {
+  display: none;
+}
+
+.ag-ocr-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.048);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  flex: 0 0 auto;
+}
+
+.ag-ocr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ag-ocr-tag {
+  font: 700 9px/1 var(--mono, monospace);
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(10, 132, 255, 0.2);
+  color: #bae6fd;
+}
+
+.ag-ocr-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ag-ocr-act {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.88);
+  font: 500 9.5px/1 var(--font);
+  cursor: pointer;
+}
+
+.ag-ocr-act:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.ag-ocr-close {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.54);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ag-ocr-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.ag-ocr-text {
+  font: 400 11px/1.35 var(--font);
+  color: rgba(255, 255, 255, 0.78);
+  max-height: 46px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

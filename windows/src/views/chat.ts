@@ -9,7 +9,7 @@
 import { h, svg, clear } from "./dom";
 import { ICONS } from "./icons";
 import { renderMarkdown } from "./markdown";
-import { Bridge, onEvent, type ChatContext, type ModelInfo } from "../core/bridge";
+import { Bridge, onEvent, type ChatContext, type ModelInfo, type SnipOcrResult } from "../core/bridge";
 import {
   activeModel, pickModel, providerDef, visibleProviders, withModel, type ProviderDef,
 } from "../core/providers";
@@ -505,10 +505,77 @@ export function buildPrompt(onHeightChange: () => void, actions?: Partial<ViewAc
     svg(ICONS.chevronDown, 9, { stroke: 2 }),
   ) as HTMLButtonElement;
 
+  const snipAskBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "ag-tool-ico ag-snip-btn",
+      title: tl("Snip & OCR"),
+      onclick: () => {
+        actions?.blip?.();
+        actions?.snipScreen?.();
+      },
+    },
+    svg(ICONS.snip, 12, { stroke: 1.8 }),
+  );
+
   const agentHint = h("div", { class: "launch-hint ag-prompt-hint" });
   const toolsLeft = h("div", { class: "ag-tools-left" }, modeSwitch, modelBtn);
   if (HOST_OS === "windows") toolsLeft.append(mailBtn);
-  toolsLeft.append(plusFolderBtn, projectBtn);
+  toolsLeft.append(snipAskBtn, plusFolderBtn, projectBtn);
+
+  const ocrTextEl = h("div", { class: "ag-ocr-text" });
+  let ocrText = "";
+  const ocrCopyBtn = h("button", {
+    type: "button",
+    class: "ag-ocr-act",
+    text: tl("Copy"),
+    onclick: () => {
+      if (!ocrText) return;
+      actions?.blip?.();
+      void navigator.clipboard?.writeText(ocrText);
+      void Bridge.clipboardWriteText(ocrText);
+    },
+  });
+  const ocrInsertBtn = h("button", {
+    type: "button",
+    class: "ag-ocr-act",
+    text: tl("Insert"),
+    onclick: () => {
+      if (!ocrText) return;
+      actions?.blip?.();
+      input.value = input.value ? `${input.value} ${ocrText}` : ocrText;
+      ocrText = "";
+      ocrBanner.hidden = true;
+      syncModeUi();
+      input.focus();
+    },
+  });
+  const ocrDismissBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "ag-ocr-close",
+      title: tl("Close"),
+      onclick: () => {
+        ocrText = "";
+        ocrBanner.hidden = true;
+        syncModeUi();
+      },
+    },
+    svg(ICONS.xmark, 9, { stroke: 2 }),
+  );
+  const ocrBanner = h(
+    "div",
+    { class: "ag-ocr-banner", hidden: true },
+    h(
+      "div",
+      { class: "ag-ocr-head" },
+      h("span", { class: "ag-ocr-tag", text: "OCR" }),
+      h("div", { class: "ag-ocr-acts" }, ocrCopyBtn, ocrInsertBtn, ocrDismissBtn),
+    ),
+    ocrTextEl,
+  );
 
   const bottomTools = h(
     "div",
@@ -585,7 +652,7 @@ export function buildPrompt(onHeightChange: () => void, actions?: Partial<ViewAc
     },
   );
 
-  body.append(toolbar, chipRow, log, picker.el, historyPanel.el, projectMenuPanel, bar);
+  body.append(toolbar, chipRow, log, picker.el, historyPanel.el, projectMenuPanel, ocrBanner, bar);
   void loadSubscriptions().then(() => drawModelButton());
 
   const el = h("div", { class: "view" }, h("div", { class: "card wash chat-card" }, body));
@@ -665,6 +732,16 @@ export function buildPrompt(onHeightChange: () => void, actions?: Partial<ViewAc
       const detail = (e as CustomEvent<"ask" | "agent">).detail;
       if (detail === "ask" || detail === "agent") setMode(detail);
     });
+    window.addEventListener("aira:snip-ocr", (e) => {
+      const detail = (e as CustomEvent<SnipOcrResult>).detail;
+      if (!detail) return;
+      setMode("ask");
+      const trimmed = (detail.text ?? "").trim();
+      ocrText = trimmed;
+      ocrTextEl.textContent = trimmed;
+      ocrBanner.hidden = trimmed.length === 0;
+      syncModeUi();
+    });
   }
 
   askModeBtn.addEventListener("click", () => {
@@ -694,8 +771,10 @@ export function buildPrompt(onHeightChange: () => void, actions?: Partial<ViewAc
 
     modelBtn.style.display = isAgent ? "none" : "";
     mailBtn.style.display = isAgent ? "none" : "";
+    snipAskBtn.style.display = isAgent ? "none" : "";
     plusFolderBtn.style.display = isAgent ? "" : "none";
     projectBtn.style.display = isAgent ? "" : "none";
+    if (isAgent) ocrBanner.hidden = true;
 
     const folder = Launch.folder;
     projectLabel.textContent = folder ? projectName(folder) : t("Choose a project");
@@ -710,6 +789,7 @@ export function buildPrompt(onHeightChange: () => void, actions?: Partial<ViewAc
       !picker.isOpen &&
       !historyPanel.isOpen &&
       !projectMenuOpen &&
+      ocrBanner.hidden &&
       (isAgent || (State.chatHistory.length === 0 && !State.droppedFile && State.stateOverride !== "thinking"));
     body.classList.toggle("idle-composer", idleComposer);
 
