@@ -126,4 +126,10 @@ export const ICONS = {
   arrowRight: "M5 12h14M13.5 6.5 19 12l-5.5 5.5",
   // spotify-style soundwave arcs (stroked)
   spotifyBadge: "M6.5 9.6c3.4-.9 7.8-.6 11 .9M7.4 12.8c2.9-.7 6.5-.5 9.2.8M8.3 15.8c2.3-.5 5.1-.4 7.3.6",
+  // viewfinder / screen snip (stroked)
+  snip: "M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 12h6M12 9v6",
+  // bolt.fill (charging)
+  bolt: "M13.2 2.5 5.4 13h5.4l-1.2 8.5L18.6 11h-5.4l1-8.5z",
+  // battery (stroked)
+  battery: "M3 8.5A1.5 1.5 0 0 1 4.5 7h13A1.5 1.5 0 0 1 19 8.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3 15.5v-7zM21 10.5v3",
 } as const;

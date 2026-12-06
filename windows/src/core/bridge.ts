@@ -593,7 +593,40 @@ export const Bridge = {
   localsendStartQr: (paths: string[]) => callOrThrow<QrShareStatus>("localsend_start_qr", { paths }),
   localsendStopQr: () => call<QrShareStatus>("localsend_stop_qr"),
   localsendQrStatus: () => call<QrShareStatus>("localsend_qr_status"),
+
+  // ── System HUD & Privacy Dots (src-tauri/src/system_hud.rs) ───────────────
+  systemHudSnapshot: () => call<SystemHudSnapshot>("system_hud_snapshot"),
+
+  // ── Screen Snip & Local Windows OCR (src-tauri/src/screen_ocr.rs) ─────────
+  screenSnipOcr: () => callOrThrow<SnipOcrResult | null>("screen_snip_ocr"),
+  ocrImageFile: (path: string) => callOrThrow<string>("ocr_image_file", { path }),
 };
+
+export type SystemHudEvent =
+  | { kind: "volume"; level: number; muted: boolean }
+  | { kind: "battery"; percent: number; charging: boolean; low: boolean };
+
+export interface SystemPrivacyState {
+  mic: boolean;
+  camera: boolean;
+}
+
+export interface SystemHudSnapshot {
+  volume: number | null;
+  muted: boolean;
+  batteryPercent: number | null;
+  charging: boolean;
+  mic: boolean;
+  camera: boolean;
+}
+
+export interface SnipOcrResult {
+  imagePath: string;
+  imageName: string;
+  text: string;
+  width: number;
+  height: number;
+}
 
 const thumbCache = new Map<string, string | null>();
 const thumbPending = new Map<string, Promise<string | null>>();

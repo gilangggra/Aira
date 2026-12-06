@@ -2,7 +2,10 @@
 // Mirrors IslandRootView.swift + IslandWindowController.swift.
 
 import { Tracked, Spring, clamp } from "../core/anim";
-import { Bridge, IS_TAURI, onDragDrop, onEvent, type DragDropPayload } from "../core/bridge";
+import {
+  Bridge, IS_TAURI, onDragDrop, onEvent,
+  type DragDropPayload, type SystemHudEvent, type SystemPrivacyState,
+} from "../core/bridge";
 import {
   CLOSED_BOT_D, CLOSED_H, SLIM_BAR_H, SLIM_BAR_W, closedContent, closedIsland, closedWidth, type ClosedContent,
 } from "../core/closed";
@@ -35,7 +38,8 @@ import { Airadoro } from "./airadoro";
 import { language, t, tl } from "../i18n/i18n";
 import { claudeCompactPillVisible, closePlanCard, openPlanColor, planCardOpen } from "../views/usage";
 import { buildHeader, buildViews, type ViewActions, type ViewHost } from "../views/views";
-import { h } from "../views/dom";
+import { clear, h, svg } from "../views/dom";
+import { ICONS } from "../views/icons";
 import { buildSessionDropList, type SessionDropList } from "../views/session-drop";
 import { DROP_TEXT_RIGHT_WITH_LIST, dropTargetAt, dropTargets } from "../core/launch";
 import { IslandStateMachine } from "./fsm";
@@ -196,6 +200,18 @@ export class Island {
   private musicBackdrop!: HTMLElement;
   private musicBackdropImg!: HTMLImageElement;
   private weatherBackdrop!: HTMLElement;
+  private systemHudEl!: HTMLElement;
+  private systemHudIcon!: HTMLElement;
+  private systemHudLabel!: HTMLElement;
+  private systemHudTrack!: HTMLElement;
+  private systemHudFill!: HTMLElement;
+  private systemHudVal!: HTMLElement;
+  private systemHudTimer: number | null = null;
+  private hudActive = false;
+  private privacyDotsEl!: HTMLElement;
+  private privacyMicDot!: HTMLElement;
+  private privacyCamDot!: HTMLElement;
+  private snipping = false;
 
   private header!: ViewHost & { dockEl?: HTMLElement };
   private views!: Map<IslandViewName, ViewHost>;
@@ -285,6 +301,7 @@ export class Island {
     window.setInterval(() => {
       void Weather.ensureLoaded(false);
     }, WEATHER_TTL_SEC * 1000);
+    this.wireSystemHud();
   }
 
   /** The request has its answer: the card goes and the session carries on. */
@@ -451,6 +468,9 @@ export class Island {
       },
       pickConvertFile: () => {
         void this.pickFileForConvert();
+      },
+      snipScreen: () => {
+        void this.runScreenSnip();
       },
       holdOpen: (on) => {
         if (this.holdingOpen === on) return;
@@ -656,6 +676,24 @@ export class Island {
       this.uploadCanvas.el,
       this.contentEl,
     );
+    this.systemHudIcon = h("span", { class: "sys-hud-ico" });
+    this.systemHudLabel = h("span", { class: "sys-hud-lbl" });
+    this.systemHudFill = h("i", { class: "sys-hud-fill" });
+    this.systemHudTrack = h("span", { class: "sys-hud-track" }, this.systemHudFill);
+    this.systemHudVal = h("span", { class: "sys-hud-val" });
+    this.systemHudEl = h(
+      "div",
+      { id: "system-hud", "aria-live": "polite" },
+      this.systemHudIcon,
+      this.systemHudLabel,
+      this.systemHudTrack,
+      this.systemHudVal,
+    );
+
+    this.privacyMicDot = h("i", { class: "priv-dot mic", title: tl("Microphone in use") });
+    this.privacyCamDot = h("i", { class: "priv-dot cam", title: tl("Camera in use") });
+    this.privacyDotsEl = h("div", { id: "privacy-dots" }, this.privacyMicDot, this.privacyCamDot);
+
     this.islandEl = h(
       "div",
       { id: "island" },
@@ -672,6 +710,8 @@ export class Island {
       this.compactLyric,
       this.clockEl,
       this.closedEl,
+      this.systemHudEl,
+      this.privacyDotsEl,
       this.countdown,
     );
 
@@ -1408,6 +1448,9 @@ export class Island {
   }
 
   private targetSize(): { w: number; h: number; r: number } {
+    if (State.mode === "hidden" && this.hudActive) {
+      return { w: 252, h: 34, r: 17 };
+    }
     if (State.mode === "hidden" && this.closedShows) {
       if (this.isSlimShape) return { w: SLIM_BAR_W, h: SLIM_BAR_H, r: 24 };
       return { w: this.closedW, h: CLOSED_H, r: 13 };
@@ -2502,6 +2545,86 @@ export class Island {
     this.islandEl.style.removeProperty("--music-grad-1");
     this.islandEl.style.removeProperty("--music-grad-2");
     this.islandEl.style.removeProperty("--music-ear");
+  }
+
+  private wireSystemHud() {
+    if (!IS_TAURI) return;
+    void Bridge.systemHudSnapshot()
+      .then((snap) => {
+        if (snap) this.applyPrivacyDots({ mic: snap.mic, camera: snap.camera });
+      })
+      .catch(() => {});
+    void onEvent<SystemPrivacyState>("system-privacy", (p) => this.applyPrivacyDots(p));
+    void onEvent<SystemHudEvent>("system-hud", (ev) => this.showSystemHud(ev));
+  }
+
+  private applyPrivacyDots(p: SystemPrivacyState) {
+    this.privacyMicDot.classList.toggle("on", Boolean(p.mic));
+    this.privacyCamDot.classList.toggle("on", Boolean(p.camera));
+    this.privacyDotsEl.classList.toggle("on", Boolean(p.mic || p.camera));
+  }
+
+  private showSystemHud(ev: SystemHudEvent) {
+    clear(this.systemHudIcon);
+    this.systemHudEl.classList.remove("is-charging", "is-low", "is-muted");
+
+    if (ev.kind === "volume") {
+      this.systemHudIcon.append(svg(ev.muted || ev.level === 0 ? ICONS.speakerOff : ICONS.speakerOn, 13));
+      this.systemHudLabel.textContent = "";
+      this.systemHudLabel.style.display = "none";
+      this.systemHudTrack.style.display = "";
+      this.systemHudFill.style.width = `${ev.muted ? 0 : Math.min(100, Math.max(0, ev.level))}%`;
+      this.systemHudVal.textContent = ev.muted ? t("Muted") : `${ev.level}%`;
+      this.systemHudEl.classList.toggle("is-muted", ev.muted);
+    } else {
+      this.systemHudIcon.append(svg(ev.charging ? ICONS.bolt : ICONS.battery, 13, ev.charging ? {} : { stroke: 1.8 }));
+      this.systemHudLabel.style.display = "";
+      this.systemHudTrack.style.display = "none";
+      this.systemHudLabel.textContent = ev.charging
+        ? t("Charging")
+        : ev.low
+          ? t("Low battery")
+          : t("Battery");
+      this.systemHudVal.textContent = `${ev.percent}%`;
+      this.systemHudEl.classList.toggle("is-charging", ev.charging);
+      this.systemHudEl.classList.toggle("is-low", ev.low);
+    }
+
+    const wasHidden = State.mode === "hidden";
+    this.hudActive = true;
+    this.systemHudEl.classList.add("on");
+    this.islandEl.classList.add("hud-on");
+    if (wasHidden) this.animateGeometry(false);
+
+    if (this.systemHudTimer != null) window.clearTimeout(this.systemHudTimer);
+    this.systemHudTimer = window.setTimeout(() => {
+      this.systemHudTimer = null;
+      this.hudActive = false;
+      this.systemHudEl.classList.remove("on");
+      this.islandEl.classList.remove("hud-on");
+      if (State.mode === "hidden") this.animateGeometry(true);
+    }, 1650);
+  }
+
+  private async runScreenSnip() {
+    if (this.snipping || !IS_TAURI) return;
+    this.snipping = true;
+    try {
+      const res = await Bridge.screenSnipOcr();
+      if (!res) return;
+      State.droppedFile = { name: res.imageName, path: res.imagePath };
+      State.droppedOriginalPath = res.imagePath;
+      State.promptContext = { kind: "file", name: res.imageName, path: res.imagePath };
+      window.dispatchEvent(new CustomEvent("aira:prompt-mode", { detail: "ask" }));
+      window.dispatchEvent(new CustomEvent("aira:snip-ocr", { detail: res }));
+      this.expand("prompt");
+      Sound.play("approve");
+      State.notify();
+    } catch {
+      Sound.play("error");
+    } finally {
+      this.snipping = false;
+    }
   }
 
   get panelSize() {
