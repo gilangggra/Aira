@@ -1462,25 +1462,11 @@ export class Island {
     if (State.mode === "expanded") {
       w = EXPANDED_W;
       if (State.view === "prompt") {
-        h = Math.max(308, Math.min(362, this.chatHeight));
+        h = Math.max(308, Math.min(356, this.chatHeight));
       } else if (State.view === "overview") {
         const overviewEl = this.views.get("overview")?.el;
         const inDetail = planCardOpen() || Boolean(overviewEl?.classList.contains("is-detail"));
-        if (inDetail) {
-          h = 288;
-        } else {
-          const hasAgents = State.tasks.some((t) => t.id !== SPOTIFY_ID && t.id !== AIRADORO_ID);
-          h = hasAgents ? 320 : 302;
-        }
-      } else if (State.view === "empty") {
-        const hasAgents = State.tasks.some((t) => t.id !== SPOTIFY_ID && t.id !== AIRADORO_ID);
-        h = hasAgents ? 316 : 300;
-      } else if (State.view === "clipboard") {
-        const clips = Clipboard.entries.length;
-        h = Math.max(264, Math.min(316, 204 + clips * 36));
-      } else if (State.view === "agenda") {
-        const tasksToday = tasksForDay(loadAgendaTasks(), dayKey(new Date())).length;
-        h = Math.max(292, Math.min(324, 256 + tasksToday * 22));
+        h = inDetail ? 308 : 308;
       }
     }
     if (State.mode === "expanded" && State.view === "question" && State.pendingApproval?.questions) {
@@ -2158,6 +2144,7 @@ export class Island {
   // ── DOM sync ────────────────────────────────────────────────────────────────
 
   private syncDom() {
+    this.islandEl.dataset.mode = State.mode;
     this.islandEl.dataset.style = State.settings.islandStyle || "glass";
     this.islandEl.dataset.shape = State.settings.islandShape || "notch";
     const tintPct = Math.max(10, Math.min(100, Number(State.settings.glassTint ?? 50)));

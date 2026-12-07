@@ -559,8 +559,8 @@ export const Bridge = {
   updateOpenPage: () => call<void>("update_open_page"),
 
   // ── Live Weather & Air Quality (src-tauri/src/weather.rs) ─────────────────
-  fetchWeather: (lat: number, lon: number, city: string) =>
-    callOrThrow<WeatherSnapshot>("fetch_weather", { lat, lon, city }),
+  fetchWeather: (lat: number, lon: number, city: string, provider?: string) =>
+    callOrThrow<WeatherSnapshot>("fetch_weather", { lat, lon, city, provider }),
   searchWeatherCity: (query: string) =>
     callOrThrow<WeatherLocation[]>("search_weather_city", { query }),
   detectWeatherLocation: () => call<WeatherLocation | null>("detect_weather_location"),

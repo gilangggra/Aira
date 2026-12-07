@@ -20,15 +20,24 @@ const CAT_LABELS: Record<ReturnType<typeof shelfFileCategory>, string> = {
 };
 
 export function buildSendView(actions: ViewActions): ViewHost {
+  async function pickFilesWithHold() {
+    if (!IS_TAURI) return;
+    actions.holdOpen(true);
+    try {
+      const picked = await Bridge.converterPickFile();
+      if (picked) await SendQueue.addPaths([picked]);
+    } finally {
+      actions.holdOpen(false);
+    }
+  }
+
   const sourceFilesBtn = h("button", {
     type: "button",
     class: "send-pill-tab on",
     text: tl("Browse"),
-    onclick: async () => {
+    onclick: () => {
       actions.blip();
-      if (!IS_TAURI) return;
-      const picked = await Bridge.converterPickFile();
-      if (picked) await SendQueue.addPaths([picked]);
+      void pickFilesWithHold();
     },
   });
 
@@ -140,11 +149,9 @@ export function buildSendView(actions: ViewActions): ViewHost {
         {
           type: "button",
           class: "send-dropzone",
-          onclick: async () => {
+          onclick: () => {
             actions.blip();
-            if (!IS_TAURI) return;
-            const picked = await Bridge.converterPickFile();
-            if (picked) await SendQueue.addPaths([picked]);
+            void pickFilesWithHold();
           },
         },
         svg(ICONS.shelf, 20, { stroke: 1.6 }),
@@ -327,8 +334,10 @@ export function buildSendView(actions: ViewActions): ViewHost {
         ),
       );
     } else if (SendQueue.sentDone && SendQueue.selectedDevice) {
-      statusBanner.textContent = `✓ ${t("Sent to {name}", { name: SendQueue.selectedDevice.alias })}`;
-      statusBanner.className = "send-status-bar ok";
+      statusBanner.textContent = SendQueue.resultMessage
+        ? SendQueue.resultMessage
+        : `✓ ${t("Sent to {name}", { name: SendQueue.selectedDevice.alias })}`;
+      statusBanner.className = SendQueue.resultMessage ? "send-status-bar error" : "send-status-bar ok";
       statusBanner.style.display = "";
     } else {
       statusBanner.style.display = "none";
@@ -517,7 +526,12 @@ export function buildSendView(actions: ViewActions): ViewHost {
 
   SendQueue.subscribe(() => renderAll());
   FileShelf.subscribe(() => renderLeftPane());
-  State.subscribe(() => ensureQrPolling());
+  State.subscribe(() => {
+    ensureQrPolling();
+    if (State.view !== "send" && SendQueue.qrStatus?.active) {
+      void SendQueue.stopQrIfRunning();
+    }
+  });
 
   if (IS_TAURI) {
     void onEvent<SendProgressEvent>("localsend-progress", (p) => {
@@ -538,6 +552,9 @@ export function buildSendView(actions: ViewActions): ViewHost {
         SendQueue.importFromShelf();
       } else {
         renderAll();
+        if (SendQueue.mode === "qr" && SendQueue.files.length > 0 && !SendQueue.qrStatus?.active) {
+          void SendQueue.refreshQr();
+        }
       }
       ensureQrPolling();
     },

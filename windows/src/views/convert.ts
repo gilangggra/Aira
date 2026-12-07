@@ -96,19 +96,16 @@ export function buildConvertView(actions: ViewActions): ViewHost {
   const rightPane = h(
     "div",
     { class: "send-pane conv-pane" },
-    h("div", { class: "send-pane-head" }, rightHeadLbl),
+    h("div", { class: "send-pane-head conv-right-head" }, rightHeadLbl, toolsRow),
     bodyEl,
   );
 
   const card = h(
     "div",
-    { class: "card conv-card conv-split-card" },
-    h(
-      "div",
-      { class: "conv-tools-bar" },
-      h("span", { class: "conv-tools-title", text: tl("Local File Converter") }),
-      toolsRow,
-    ),
+    {
+      class: "card conv-card conv-split-card",
+      "aria-label": tl("Local File Converter"),
+    },
     h("div", { class: "send-split conv-split" }, leftPane, midArrowEl, rightPane),
   );
   const el = h("div", { class: "view conv-view" }, card);

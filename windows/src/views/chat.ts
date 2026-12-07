@@ -652,7 +652,51 @@ export function buildPrompt(onHeightChange: () => void, actions?: Partial<ViewAc
     },
   );
 
-  body.append(toolbar, chipRow, log, picker.el, historyPanel.el, projectMenuPanel, ocrBanner, bar);
+  const quickChips = h(
+    "div",
+    { class: "ag-quick-chips" },
+    h(
+      "button",
+      {
+        type: "button",
+        class: "ag-quick-chip",
+        onclick: () => {
+          actions?.blip?.();
+          actions?.snipScreen?.();
+        },
+      },
+      svg(ICONS.snip, 11, { stroke: 1.9 }),
+      h("span", { text: tl("Snip & OCR") }),
+    ),
+    h(
+      "button",
+      {
+        type: "button",
+        class: "ag-quick-chip",
+        onclick: () => {
+          actions?.blip?.();
+          actions?.setView?.("clipboard");
+        },
+      },
+      svg(ICONS.clipboard, 11, { stroke: 1.9 }),
+      h("span", { text: tl("Clipboard") }),
+    ),
+    h(
+      "button",
+      {
+        type: "button",
+        class: "ag-quick-chip",
+        onclick: () => {
+          actions?.blip?.();
+          actions?.setView?.("agenda");
+        },
+      },
+      svg(ICONS.calendar, 11, { stroke: 1.9 }),
+      h("span", { text: tl("Agenda") }),
+    ),
+  );
+
+  body.append(toolbar, chipRow, log, picker.el, historyPanel.el, projectMenuPanel, ocrBanner, quickChips, bar);
   void loadSubscriptions().then(() => drawModelButton());
 
   const el = h("div", { class: "view" }, h("div", { class: "card wash chat-card" }, body));
@@ -792,6 +836,7 @@ export function buildPrompt(onHeightChange: () => void, actions?: Partial<ViewAc
       ocrBanner.hidden &&
       (isAgent || (State.chatHistory.length === 0 && !State.droppedFile && State.stateOverride !== "thinking"));
     body.classList.toggle("idle-composer", idleComposer);
+    quickChips.hidden = !(idleComposer && !isAgent);
 
     if (isAgent) {
       send.disabled = sending || folder == null;
@@ -820,7 +865,9 @@ export function buildPrompt(onHeightChange: () => void, actions?: Partial<ViewAc
     sessionTitleEl.style.display = active && !historyPanel.isOpen ? "" : "none";
 
     const hasMsgs = State.chatHistory.length > 0;
-    newChatBtn.disabled = sending || (!hasMsgs && !State.activeChatSessionId);
+    const canNew = hasMsgs || !!State.activeChatSessionId;
+    newChatBtn.disabled = sending || !canNew;
+    newChatBtn.style.display = canNew ? "" : "none";
     deleteChatBtn.disabled = sending || !hasMsgs;
     deleteChatBtn.style.display = hasMsgs ? "" : "none";
   }

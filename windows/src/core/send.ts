@@ -43,6 +43,7 @@ export class SendStore {
   scanning = false;
   sending = false;
   sentDone = false;
+  resultMessage: string | null = null;
   errorText: string | null = null;
   progressText: string | null = null;
   progressPct = 0;
@@ -63,6 +64,7 @@ export class SendStore {
     if (this.mode === mode) return;
     this.mode = mode;
     this.errorText = null;
+    this.resultMessage = null;
     this.sentDone = false;
     if (mode !== "qr" && IS_TAURI) {
       void Bridge.localsendStopQr();
@@ -77,6 +79,7 @@ export class SendStore {
   setFiles(list: QueuedSendFile[]) {
     this.files = list;
     this.sentDone = false;
+    this.resultMessage = null;
     this.errorText = null;
     this.emit();
     if (this.mode === "qr") {
@@ -154,11 +157,17 @@ export class SendStore {
   }
 
   async probeIp(ip: string): Promise<boolean> {
+    const clean = ip.trim();
+    if (!clean) {
+      this.errorText = "Enter an IP address (e.g. 192.168.1.24)";
+      this.emit();
+      return false;
+    }
     this.errorText = null;
     this.scanning = true;
     this.emit();
     try {
-      const dev = await Bridge.localsendProbeIp(ip);
+      const dev = await Bridge.localsendProbeIp(clean);
       const filtered = this.devices.filter((d) => d.ip !== dev.ip);
       this.devices = [dev, ...filtered];
       this.selectedDevice = dev;
@@ -201,6 +210,17 @@ export class SendStore {
     this.emit();
   }
 
+  async stopQrIfRunning() {
+    if (!IS_TAURI || !this.qrStatus?.active) return;
+    this.qrStatus = null;
+    try {
+      await Bridge.localsendStopQr();
+    } catch {
+      // Ignore stop errors.
+    }
+    this.emit();
+  }
+
   async sendNow(): Promise<boolean> {
     if (this.sending || this.files.length === 0) return false;
     if (this.mode === "qr") {
@@ -215,17 +235,25 @@ export class SendStore {
     }
     this.sending = true;
     this.sentDone = false;
+    this.resultMessage = null;
     this.errorText = null;
     this.progressText = null;
     this.progressPct = 0;
     this.emit();
     try {
-      await Bridge.localsendSendFiles(
+      const res = await Bridge.localsendSendFiles(
         this.selectedDevice,
         this.files.map((f) => f.path),
       );
-      this.sentDone = true;
       this.progressText = null;
+      if (res && res.sent === 0) {
+        this.sentDone = false;
+        this.errorText = res.message || "Skipped by receiver";
+        this.emit();
+        return false;
+      }
+      this.sentDone = true;
+      this.resultMessage = res && res.failed > 0 ? res.message : null;
       this.emit();
       return true;
     } catch (err) {

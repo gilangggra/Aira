@@ -11388,6 +11388,21 @@
       "tr": "Kamera kullanımda",
       "ko": "카메라 사용 중",
       "ja": "カメラ使用中"
+    },
+    "Tools": {
+      "zh-Hans": "工具",
+      "hi": "टूल्स",
+      "es": "Herramientas",
+      "ar": "الأدوات",
+      "fr": "Outils",
+      "bn": "টুলস",
+      "pt-BR": "Ferramentas",
+      "ru": "Инструменты",
+      "id": "Alat",
+      "de": "Tools",
+      "tr": "Araçlar",
+      "ko": "도구",
+      "ja": "ツール"
     }
   }
 }
