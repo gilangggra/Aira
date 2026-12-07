@@ -20,38 +20,39 @@ export type PageId =
 interface PageDef {
   id: PageId;
   icon: string;
+  color: string;
   title: () => string;
   /** The band's line; none for pages that draw their own band. */
   subtitle?: () => string;
 }
 
 export const FLOW_PAGES: PageDef[] = [
-  { id: "dictation", icon: "mic", title: () => t("Dictation") },
-  { id: "notes", icon: "record", title: () => t("Notetaker") },
-  { id: "insights", icon: "chart", title: () => t("Statistics") },
-  { id: "dictionary", icon: "book", title: () => t("Dictionary") },
-  { id: "snippets", icon: "bolt", title: () => t("Snippets") },
-  { id: "styles", icon: "text", title: () => t("Styles") },
-  { id: "flowsettings", icon: "sliders", title: () => t("Audio Settings") },
+  { id: "dictation", icon: "mic", color: "#ff453a", title: () => t("Dictation") },
+  { id: "notes", icon: "record", color: "#ff9f0a", title: () => t("Notetaker") },
+  { id: "insights", icon: "chart", color: "#30d158", title: () => t("Statistics") },
+  { id: "dictionary", icon: "book", color: "#5e5ce6", title: () => t("Dictionary") },
+  { id: "snippets", icon: "bolt", color: "#f59e0b", title: () => t("Snippets") },
+  { id: "styles", icon: "text", color: "#bf5af2", title: () => t("Styles") },
+  { id: "flowsettings", icon: "sliders", color: "#32ade6", title: () => t("Audio Settings") },
 ];
 
 export const NOTCH_PAGES: PageDef[] = [
-  { id: "general", icon: "gear", title: () => t("General"), subtitle: () => t("Mochi, his sounds and how the island behaves.") },
-  { id: "pills", icon: "grid", title: () => t("Active pills"), subtitle: () => t("The pills shown in the island, their order and their colours.") },
-  { id: "agents", icon: "terminal", title: () => t("Agents"), subtitle: () => t("Claude Code, Codex and the other agents Mochi follows.") },
-  { id: "chat", icon: "chat", title: () => t("AI Providers"), subtitle: () => t("The AI of the island's chat, with your own keys.") },
-  { id: "integrations", icon: "puzzle", title: () => t("Integrations"), subtitle: () => t("Stripe, GitHub, Vercel, n8n, Notion and the rest.") },
-  { id: "voice", icon: "wave", title: () => "OK Aira" },
-  { id: "phone", icon: "phone", title: () => t("Android phone"), subtitle: () => t("Your agents and their approvals on your Android phone, over your Wi-Fi.") },
-  { id: "shortcuts", icon: "keyboard", title: () => t("Shortcuts"), subtitle: () => t("The keys that open the island and its actions.") },
+  { id: "general", icon: "gear", color: "#636366", title: () => t("General"), subtitle: () => t("Mochi, his sounds and how the island behaves.") },
+  { id: "pills", icon: "grid", color: "#0a84ff", title: () => t("Active pills"), subtitle: () => t("The pills shown in the island, their order and their colours.") },
+  { id: "agents", icon: "terminal", color: "#5e5ce6", title: () => t("Agents"), subtitle: () => t("Claude Code, Codex and the other agents Mochi follows.") },
+  { id: "chat", icon: "chat", color: "#32ade6", title: () => t("AI Providers"), subtitle: () => t("The AI of the island's chat, with your own keys.") },
+  { id: "integrations", icon: "puzzle", color: "#ff9f0a", title: () => t("Integrations"), subtitle: () => t("Stripe, GitHub, Vercel, n8n, Notion and the rest.") },
+  { id: "voice", icon: "wave", color: "#ff375f", title: () => "OK Aira" },
+  { id: "phone", icon: "phone", color: "#30d158", title: () => t("Android phone"), subtitle: () => t("Your agents and their approvals on your Android phone, over your Wi-Fi.") },
+  { id: "shortcuts", icon: "keyboard", color: "#636366", title: () => t("Shortcuts"), subtitle: () => t("The keys that open the island and its actions.") },
 ];
 
 /** Mail (classic Outlook): Windows only, Linux has no Outlook. */
 export const MAIL_PAGES: PageDef[] = [
-  { id: "mailOverview", icon: "tray", title: () => t("Overview") },
-  { id: "mailRules", icon: "filter", title: () => t("Rules") },
-  { id: "mailBanned", icon: "nosign", title: () => t("Banned words") },
-  { id: "mailVIP", icon: "star", title: () => t("VIP") },
+  { id: "mailOverview", icon: "tray", color: "#0a84ff", title: () => t("Overview") },
+  { id: "mailRules", icon: "filter", color: "#5e5ce6", title: () => t("Rules") },
+  { id: "mailBanned", icon: "nosign", color: "#ff453a", title: () => t("Banned words") },
+  { id: "mailVIP", icon: "star", color: "#ff9f0a", title: () => t("VIP") },
 ];
 
 const ALL = [...FLOW_PAGES, ...NOTCH_PAGES, ...MAIL_PAGES];
@@ -171,13 +172,26 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
     updateSearchRowHighlights();
     const token = ++rendering;
     const page_ = h("div", { class: "hub-page" });
-    page_.append(h("h1", { class: "hub-page-title", text: def.title() }));
+    const sub = def.subtitle?.();
+    const head = h(
+      "header",
+      { class: "hub-page-head" },
+      h("span", { class: "hub-ico-sq lg", style: `--sq:${def.color}` }, icon(def.icon)),
+      h(
+        "div",
+        { class: "hub-page-head-meta" },
+        h("h1", { class: "hub-page-title", text: def.title() }),
+        sub ? h("p", { class: "hub-page-sub", text: sub }) : null,
+      ),
+    );
+    const bodyWrap = h("div", { class: "hub-page-body" });
+    page_.append(head, bodyWrap);
     const renderer = opts.flowPages[def.id];
     if (renderer) {
-      await renderer(page_, ctx);
+      await renderer(bodyWrap, ctx);
     } else {
       const container = h("div", { id: "settings-root" });
-      page_.append(container);
+      bodyWrap.append(container);
       await opts.renderNotch(def.id, container);
     }
     if (token !== rendering) return;
@@ -237,8 +251,9 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
     groupsContainer.append(heading);
     for (const p of pages) {
       const b = h("button", { class: "hub-item", onclick: () => void show(p.id) });
+      const sq = h("span", { class: "hub-ico-sq", style: `--sq:${p.color}` }, icon(p.icon));
       const label = h("span", { text: p.title() });
-      b.append(icon(p.icon), label);
+      b.append(sq, label);
       items.set(p.id, b);
       labels.set(p.id, label);
       groupsContainer.append(b);
