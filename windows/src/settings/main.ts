@@ -1368,7 +1368,7 @@ function generalSections(): HTMLElement[] {
         ? h("div", { class: "notch-preview-pill slim" })
         : h("div", { class: `notch-preview-pill ${kind}` }, eyes);
     const screen = h("div", { class: "notch-preview-screen" }, pill);
-    const check = h("span", { class: "notch-style-check", text: "✓" });
+    const check = h("span", { class: "notch-style-check" }, svg(ICONS.check, 9, { stroke: 2.6 }));
     const meta = h(
       "div",
       { class: "notch-style-meta" },
@@ -1622,7 +1622,7 @@ function generalSections(): HTMLElement[] {
     titleText: string,
     previewEl: HTMLElement,
   ) => {
-    const badge = h("span", { class: "notch-info-check", text: "✓" });
+    const badge = h("span", { class: "notch-info-check" }, svg(ICONS.check, 9, { stroke: 2.6 }));
     const screen = h("div", { class: "notch-info-screen" }, previewEl, badge);
     const labelEl = h("div", { class: "notch-info-title", text: titleText });
     const btn = h(

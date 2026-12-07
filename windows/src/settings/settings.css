@@ -1343,3 +1343,103 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   height: 14px;
   stroke: currentColor;
 }
+
+/* ── macOS Sequoia System Settings Polish (Package B) ───────────────────── */
+
+section {
+  background: rgba(24, 25, 29, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 2px 12px rgba(0, 0, 0, 0.18);
+}
+
+section > h2 {
+  font: 600 13px/1.2 var(--font);
+  letter-spacing: -0.01em;
+  color: rgba(248, 250, 252, 0.94);
+}
+
+.switch {
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.switch.on {
+  background: #30d158;
+}
+
+.switch::after {
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.switch.on::after {
+  transform: translateX(16px);
+}
+
+/* Crisp macOS system-blue visual pickers + centered SVG check badge */
+
+.notch-style-card.on,
+.notch-info-card.on {
+  border-color: #0a84ff;
+  background: rgba(10, 132, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.28);
+}
+
+.notch-style-check,
+.notch-info-check {
+  width: 17px;
+  height: 17px;
+  background: #0a84ff;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 6px rgba(10, 132, 255, 0.36);
+}
+
+.notch-info-check {
+  top: 8px;
+  right: 8px;
+}
+
+.notch-style-check svg,
+.notch-info-check svg {
+  display: block;
+}
+
+.ni-conv-tag.on {
+  background: rgba(10, 132, 255, 0.18);
+  color: #60a5fa;
+  border-color: rgba(10, 132, 255, 0.32);
+}
+
+/* Crisp macOS translucent scrollbars */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
