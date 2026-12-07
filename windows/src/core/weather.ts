@@ -5,6 +5,7 @@ import type { BotEmoteName, Wash } from "./layout";
 import { N_ } from "../i18n/i18n";
 
 export type WeatherUnit = "C" | "F";
+export type WeatherProvider = "auto" | "bmkg" | "ecmwf";
 
 export interface WeatherLocation {
   name: string;
@@ -52,6 +53,7 @@ export interface WeatherSnapshot {
   pm10: number | null;
   hourly: WeatherHourlyPoint[];
   daily: WeatherDailyPoint[];
+  source?: string | null;
 }
 
 export type WeatherKind =
@@ -129,6 +131,7 @@ export interface AqiBadgeInfo {
 const LOCATION_KEY = "aira.weather.location.v1";
 const CACHE_KEY = "aira.weather.cache.v1";
 const UNIT_KEY = "aira.weather.unit.v1";
+const PROVIDER_KEY = "aira.weather.provider.v1";
 
 /** Refresh automatically after 15 minutes. */
 export const WEATHER_TTL_SEC = 900;
@@ -229,6 +232,23 @@ export function saveWeatherUnit(unit: WeatherUnit): void {
   if (!store) return;
   try {
     store.setItem(UNIT_KEY, unit);
+  } catch {
+    // Ignore quota errors.
+  }
+}
+
+export function loadWeatherProvider(): WeatherProvider {
+  const store = safeStorage();
+  if (!store) return "auto";
+  const v = store.getItem(PROVIDER_KEY);
+  return v === "bmkg" || v === "ecmwf" || v === "auto" ? v : "auto";
+}
+
+export function saveWeatherProvider(provider: WeatherProvider): void {
+  const store = safeStorage();
+  if (!store) return;
+  try {
+    store.setItem(PROVIDER_KEY, provider);
   } catch {
     // Ignore quota errors.
   }
@@ -461,6 +481,7 @@ class WeatherStore {
   snapshot: WeatherSnapshot | null = loadWeatherCache();
   location: WeatherLocation | null = loadWeatherLocation();
   unit: WeatherUnit = loadWeatherUnit();
+  provider: WeatherProvider = loadWeatherProvider();
   loading = false;
   error: string | null = null;
   private listeners = new Set<() => void>();
@@ -480,6 +501,13 @@ class WeatherStore {
     this.emit();
   }
 
+  setProvider(provider: WeatherProvider) {
+    this.provider = provider;
+    saveWeatherProvider(provider);
+    this.emit();
+    void this.ensureLoaded(true);
+  }
+
   setLocation(loc: WeatherLocation) {
     this.location = loc;
     saveWeatherLocation(loc);
@@ -487,7 +515,7 @@ class WeatherStore {
   }
 
   async ensureLoaded(force = false): Promise<WeatherSnapshot | null> {
-    if (!force && this.snapshot && this.snapshot.hourly.length >= 36 && !isWeatherStale(this.snapshot)) {
+    if (!force && this.snapshot && this.snapshot.hourly.length >= 7 && !isWeatherStale(this.snapshot)) {
       return this.snapshot;
     }
     if (this.loading) return this.snapshot;
@@ -507,7 +535,7 @@ class WeatherStore {
       }
 
       const snap = IS_TAURI
-        ? await Bridge.fetchWeather(loc.latitude, loc.longitude, loc.name)
+        ? await Bridge.fetchWeather(loc.latitude, loc.longitude, loc.name, this.provider)
         : await fetchWeatherBrowserFallback(loc.latitude, loc.longitude, loc.name);
 
       this.snapshot = snap;
@@ -620,8 +648,8 @@ export function formatWeatherLocationSub(
 }
 
 async function fetchWeatherBrowserFallback(lat: number, lon: number, city: string): Promise<WeatherSnapshot> {
-  const fUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,uv_index,cloud_cover,precipitation&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset&timezone=auto&forecast_days=3`;
-  const aUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5,pm10&timezone=auto`;
+  const fUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,uv_index,cloud_cover,precipitation&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset&timezone=auto&forecast_days=3&models=ecmwf_ifs025`;
+  const aUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5,pm10,uv_index&timezone=auto`;
   const [fRes, aRes] = await Promise.all([fetch(fUrl), fetch(aUrl).catch(() => null)]);
   if (!fRes.ok) throw new Error(`HTTP ${fRes.status}`);
   const f = await fRes.json();
@@ -649,7 +677,7 @@ async function fetchWeatherBrowserFallback(lat: number, lon: number, city: strin
     feelsLikeC: f.current.apparent_temperature,
     humidity: f.current.relative_humidity_2m,
     windKmh: f.current.wind_speed_10m,
-    uvIndex: f.current.uv_index ?? 0,
+    uvIndex: f.current.uv_index ?? a?.current?.uv_index ?? 0,
     cloudCover: f.current.cloud_cover ?? 0,
     precipitationMm: f.current.precipitation ?? 0,
     isDay: f.current.is_day !== 0,
@@ -659,6 +687,7 @@ async function fetchWeatherBrowserFallback(lat: number, lon: number, city: strin
     pm10: a?.current?.pm10 ?? null,
     hourly,
     daily,
+    source: "ECMWF",
   };
 }
 

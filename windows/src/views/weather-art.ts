@@ -59,11 +59,11 @@ export function buildMiniWeatherIcon(
 
   if (kind === "clear" && isDay) {
     root.append(
-      svgEl("circle", { cx: 12, cy: 12, r: 4.5, fill: "#FBBF24" }),
+      svgEl("circle", { cx: 12, cy: 12, r: 4.5, fill: "#D9A756" }),
       svgEl("path", {
         d: "M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6",
-        stroke: "#FBBF24",
-        "stroke-width": 1.8,
+        stroke: "#D9A756",
+        "stroke-width": 1.7,
         "stroke-linecap": "round",
       }),
     );
@@ -74,7 +74,7 @@ export function buildMiniWeatherIcon(
     root.append(
       svgEl("path", {
         d: "M15.2 4.2a7.8 7.8 0 1 0 4.6 13.6A6.5 6.5 0 0 1 15.2 4.2Z",
-        fill: "#E2E8F0",
+        fill: "#CBD5E1",
       }),
     );
     return root;
@@ -82,7 +82,7 @@ export function buildMiniWeatherIcon(
 
   if (kind === "partly-cloudy") {
     if (isDay) {
-      root.append(svgEl("circle", { cx: 8.5, cy: 9, r: 3.6, fill: "#FBBF24" }));
+      root.append(svgEl("circle", { cx: 8.5, cy: 9, r: 3.6, fill: "#D9A756" }));
     } else {
       root.append(
         svgEl("path", {
@@ -94,13 +94,13 @@ export function buildMiniWeatherIcon(
     root.append(
       svgEl("path", {
         d: "M7.5 18h9.2a3.3 3.3 0 0 0 .5-6.5 4.4 4.4 0 0 0-8.6-1A3.4 3.4 0 0 0 7.5 18Z",
-        fill: "rgba(241,245,249,0.92)",
+        fill: "rgba(226,232,240,0.9)",
       }),
     );
     return root;
   }
 
-  const cloudFill = kind === "storm" ? "#94A3B8" : "#E2E8F0";
+  const cloudFill = kind === "storm" ? "#94A3B8" : "#D4D8DF";
   root.append(
     svgEl("path", {
       d: "M6.5 15h10.8a3.4 3.4 0 0 0 .5-6.7 4.6 4.6 0 0 0-9-1A3.6 3.6 0 0 0 6.5 15Z",
@@ -112,8 +112,8 @@ export function buildMiniWeatherIcon(
     root.append(
       svgEl("path", {
         d: "M5 17.5h14M7 20.5h10",
-        stroke: "rgba(226,232,240,0.75)",
-        "stroke-width": 1.8,
+        stroke: "rgba(203,213,225,0.68)",
+        "stroke-width": 1.7,
         "stroke-linecap": "round",
       }),
     );
@@ -121,20 +121,20 @@ export function buildMiniWeatherIcon(
     root.append(
       svgEl("path", {
         d: "M8.5 17.5 7.5 20.5M12.5 17.5 11.5 20.5M16.5 17.5 15.5 20.5",
-        stroke: "#38BDF8",
-        "stroke-width": 1.8,
+        stroke: "rgba(186,204,224,0.78)",
+        "stroke-width": 1.65,
         "stroke-linecap": "round",
       }),
     );
   } else if (kind === "snow") {
     for (const cx of [8.5, 12.2, 16]) {
-      root.append(svgEl("circle", { cx, cy: 19, r: 1.25, fill: "#E0F2FE" }));
+      root.append(svgEl("circle", { cx, cy: 19, r: 1.2, fill: "#CBD5E1" }));
     }
   } else if (kind === "storm") {
     root.append(
       svgEl("polygon", {
         points: "12.8,14.5 9.8,19 12,19 10.8,22.5 15.2,17.5 12.8,17.5",
-        fill: "#FACC15",
+        fill: "#E2C88B",
       }),
     );
   }
@@ -161,9 +161,8 @@ export function buildMetricIcon(
       root.append(
         svgEl("path", {
           d: "M8 2.2C5.6 5.4 4 7.5 4 9.7a4 4 0 0 0 8 0c0-2.2-1.6-4.3-4-7.5Z",
-          stroke: "#38BDF8",
-          "stroke-width": 1.4,
-          fill: "rgba(56,189,248,0.18)",
+          stroke: "currentColor",
+          "stroke-width": 1.35,
         }),
       );
       break;
@@ -171,19 +170,19 @@ export function buildMetricIcon(
       root.append(
         svgEl("path", {
           d: "M2 6h8.2a1.8 1.8 0 1 0-1.8-1.8M2 9.5h10.5a1.8 1.8 0 1 1-1.8 1.8M2 12.5h5.5",
-          stroke: "#A5F3FC",
-          "stroke-width": 1.4,
+          stroke: "currentColor",
+          "stroke-width": 1.35,
           "stroke-linecap": "round",
         }),
       );
       break;
     case "uv":
       root.append(
-        svgEl("circle", { cx: 8, cy: 8, r: 2.8, stroke: "#FBBF24", "stroke-width": 1.4 }),
+        svgEl("circle", { cx: 8, cy: 8, r: 2.8, stroke: "currentColor", "stroke-width": 1.35 }),
         svgEl("path", {
           d: "M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1",
-          stroke: "#FBBF24",
-          "stroke-width": 1.3,
+          stroke: "currentColor",
+          "stroke-width": 1.25,
           "stroke-linecap": "round",
         }),
       );
@@ -192,13 +191,13 @@ export function buildMetricIcon(
       root.append(
         svgEl("path", {
           d: "M4.5 9.5h7.2a2.3 2.3 0 0 0 .3-4.6 3.1 3.1 0 0 0-6-.7 2.4 2.4 0 0 0-1.5 5.3Z",
-          stroke: "#7DD3FC",
-          "stroke-width": 1.35,
+          stroke: "currentColor",
+          "stroke-width": 1.3,
         }),
         svgEl("path", {
           d: "M6 11.8l-.8 2M9 11.8l-.8 2M12 11.8l-.8 2",
-          stroke: "#38BDF8",
-          "stroke-width": 1.35,
+          stroke: "currentColor",
+          "stroke-width": 1.3,
           "stroke-linecap": "round",
         }),
       );
@@ -207,8 +206,8 @@ export function buildMetricIcon(
       root.append(
         svgEl("path", {
           d: "M4.5 11.5h7.2a2.4 2.4 0 0 0 .4-4.8 3.2 3.2 0 0 0-6.2-.8 2.5 2.5 0 0 0-1.4 5.6Z",
-          stroke: "#CBD5E1",
-          "stroke-width": 1.35,
+          stroke: "currentColor",
+          "stroke-width": 1.3,
         }),
       );
       break;
@@ -216,8 +215,8 @@ export function buildMetricIcon(
       root.append(
         svgEl("path", {
           d: "M2.5 12h11M5 12a3 3 0 0 1 6 0M8 4v2.5M4.2 6.5l1 1M11.8 6.5l-1 1",
-          stroke: "#FBBF24",
-          "stroke-width": 1.35,
+          stroke: "currentColor",
+          "stroke-width": 1.3,
           "stroke-linecap": "round",
         }),
       );
@@ -226,8 +225,8 @@ export function buildMetricIcon(
       root.append(
         svgEl("path", {
           d: "M2.5 12h11M5 12a3 3 0 0 1 6 0M8 6.5V4M6.5 5.2 8 6.7l1.5-1.5",
-          stroke: "#FB923C",
-          "stroke-width": 1.35,
+          stroke: "currentColor",
+          "stroke-width": 1.3,
           "stroke-linecap": "round",
           "stroke-linejoin": "round",
         }),
@@ -235,11 +234,11 @@ export function buildMetricIcon(
       break;
     case "aqi":
       root.append(
-        svgEl("circle", { cx: 8, cy: 8, r: 5.5, stroke: "#FB923C", "stroke-width": 1.4 }),
+        svgEl("circle", { cx: 8, cy: 8, r: 5.5, stroke: "currentColor", "stroke-width": 1.35 }),
         svgEl("path", {
           d: "M8 5.2v3.3M8 10.7v.5",
-          stroke: "#FB923C",
-          "stroke-width": 1.5,
+          stroke: "currentColor",
+          "stroke-width": 1.4,
           "stroke-linecap": "round",
         }),
       );

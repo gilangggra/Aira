@@ -80,8 +80,8 @@ export const WAKE_STRIP_W = 240;
 export const WAKE_STRIP_H = 6;
 
 export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
-  overview: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "pills" },
-  empty: { height: 304, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  overview: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "pills" },
+  empty: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   approval: { height: 212, botX: 62, botY: null, botDiameter: 56, agentMode: "column" },
   question: { height: 212, botX: 62, botY: null, botDiameter: 56, agentMode: "column" },
   error: { height: 212, botX: 62, botY: null, botDiameter: 58, agentMode: "column" },
@@ -92,7 +92,7 @@ export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
   // layout says 118 while its own comment says 103; the comment matches the spec.
   uploading: { height: 220, botX: 46, botY: 103, botDiameter: 20, agentMode: "none" },
   choose: { height: 220, botX: 60, botY: 101, botDiameter: 52, agentMode: "column" },
-  mail: { height: 292, botX: 320, botY: 19, botDiameter: 22, agentMode: "column" },
+  mail: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "column" },
   prompt: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "column" },
   note: { height: 212, botX: 60, botY: null, botDiameter: 50, agentMode: "column" },
   settings: { height: 276, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
@@ -114,21 +114,21 @@ export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
   // Scheduled task reminder pop-up: Mochi on the left, task + Done / Snooze buttons on the right.
   reminder: { height: 212, botX: 62, botY: null, botDiameter: 58, agentMode: "none" },
   // Live local weather & air quality: top bar Mochi, atmospheric card + forecast below.
-  weather: { height: 338, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  weather: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Clipboard history manager: top bar Mochi, clean clip list below.
-  clipboard: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  clipboard: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Dedicated full-bleed artwork music stage + live synced lyric headline.
-  music: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  music: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Dedicated Airadoro focus timer view.
-  airadoro: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  airadoro: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Local file converter (FFmpeg, LibreOffice headless, Pandoc).
-  convert: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  convert: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Quick Camera Mirror (live preview, photo capture, video recording).
-  camera: { height: 312, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  camera: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // File Shelf / Staging Tray (Dropover-style multi-file parking & bulk actions).
-  shelf: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  shelf: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // Wireless LAN file transfer (LocalSend v2 + QR Web Drop).
-  send: { height: 306, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
+  send: { height: 308, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
 };
 
 // The upload views above are only the fallback geometry. Once a file is actually

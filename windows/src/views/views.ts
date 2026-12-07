@@ -8,8 +8,8 @@ import { Ticker } from "./ticker";
 import { State, type AgentTask } from "../core/state";
 import { formatFriendlyError } from "../core/errors";
 import { washRGBA, type BotEmoteName, type IslandViewName, type Wash } from "../core/layout";
-import { loadAgendaTasks, pendingCountForDate } from "../core/agenda";
-import { dayKey, monthDays } from "../core/calendar";
+import { loadAgendaTasks, pendingCountForDate, tasksForDay } from "../core/agenda";
+import { dayKey } from "../core/calendar";
 import { buildPrompt } from "./chat";
 import { buildChoose, buildUpload, buildUploading } from "./upload";
 import { renderIntegrationCard, type IntegrationCardHooks } from "./integrations";
@@ -166,8 +166,9 @@ export function buildHeader(actions: ViewActions): ViewHeader {
     actions.setView(v);
   }
 
-  // ── Top status strip (Left: date + temp, Center: Mochi eyes, Right: time + plan)
+  // ── Top status strip (Left: 1-line date · temp, Center: Mochi, Right: time + Snip + Settings)
   const topDate = h("span", { class: "top-date" });
+  const topSep = h("span", { class: "top-sep", text: "·" });
   const topTemp = h("span", { class: "top-temp" });
   const topLeftBtn = h(
     "button",
@@ -179,6 +180,7 @@ export function buildHeader(actions: ViewActions): ViewHeader {
       },
     },
     topDate,
+    topSep,
     topTemp,
   );
   const topCenterSpacer = h("div", { class: "top-mochi-slot" });
@@ -217,21 +219,26 @@ export function buildHeader(actions: ViewActions): ViewHeader {
     },
     svg(ICONS.snip, 14, { stroke: 1.7 }),
   );
-  const soundBtn = h(
-    "button",
-    { type: "button", class: "dock-icon-btn header-util-btn", title: tl("Mute"), onclick: () => actions.toggleSound() },
-    svg(ICONS.speakerLine, 14, { stroke: 1.7 }),
-  );
   const closeBtn = h(
     "button",
     { type: "button", class: "dock-icon-btn close", title: tl("Close"), onclick: () => actions.collapse() },
     svg(ICONS.xmark, 14),
   );
 
-  const headerActions = h("div", { class: "header-actions" }, planPills, topAgentDot, topClock, snipBtn, soundBtn, gearBtn);
+  const headerActions = h("div", { class: "header-actions" }, planPills, topAgentDot, topClock, snipBtn, gearBtn);
   const el = h("div", { id: "header" }, topLeftBtn, topCenterSpacer, headerActions);
 
-  // ── Bottom frosted dock bar ─────────────────────────────────────────────────
+  // ── Minimal Bottom Frosted Dock Bar (5 Core Tabs + Tools Launcher) ──────────
+  let toolsOpen = false;
+  let lastView: IslandViewName = State.view;
+
+  function setToolsOpen(open: boolean) {
+    toolsOpen = open;
+    toolsPopover.hidden = !open;
+    toolsPopover.classList.toggle("on", open);
+    dockTools.classList.toggle("open", open);
+  }
+
   function dockTab(
     icon: string,
     label: Msg,
@@ -244,48 +251,170 @@ export function buildHeader(actions: ViewActions): ViewHeader {
         type: "button",
         class: extraClass ? `dock-tab ${extraClass}` : "dock-tab",
         title: label,
-        onclick: onClick,
+        onclick: () => {
+          setToolsOpen(false);
+          onClick();
+        },
       },
       h("span", { class: "dock-ico" }, svg(icon, 15, { stroke: 1.8 })),
       h("span", { class: "dock-lbl", text: label }),
     );
   }
 
-  const dockPlus = h(
+  function toolTile(
+    icon: string,
+    label: Msg,
+    onClick: () => void,
+    extraClass = "",
+  ): HTMLElement {
+    return h(
+      "button",
+      {
+        type: "button",
+        class: extraClass ? `dock-tool-tile ${extraClass}` : "dock-tool-tile",
+        title: label,
+        onclick: () => {
+          setToolsOpen(false);
+          onClick();
+        },
+      },
+      h("span", { class: "dock-tool-ico" }, svg(icon, 16, { stroke: 1.75 })),
+      h("span", { class: "dock-tool-lbl", text: label }),
+    );
+  }
+
+  const dockIndicator = h("span", { class: "dock-indicator", "aria-hidden": "true" });
+  const dockHome = dockTab(ICONS.house, tl("Home"), () => go("overview"));
+  const dockChat = dockTab(ICONS.bubbleRound, tl("Ask"), () => go("prompt"));
+  const dockMusic = dockTab(ICONS.musicNote, tl("Music"), () => go("music"));
+  const dockClips = dockTab(ICONS.clipboard, tl("Clips"), () => go("clipboard"));
+  const dockShelf = dockTab(ICONS.shelf, tl("Shelf"), () => go("shelf"));
+
+  const dockToolsLbl = h("span", { class: "dock-lbl", text: tl("Tools") });
+  const dockToolsDot = h("i", { class: "tab-dot" });
+  const dockTools = h(
     "button",
     {
       type: "button",
-      class: "dock-icon-btn dock-plus",
-      title: tl("Drop"),
-      onclick: () => go("upload"),
+      class: "dock-tab tab-tools",
+      title: tl("Tools"),
+      onclick: (e: Event) => {
+        e.stopPropagation();
+        actions.blip();
+        setToolsOpen(!toolsOpen);
+      },
     },
-    svg(ICONS.plus, 14, { stroke: 2 }),
+    h("span", { class: "dock-ico" }, svg(ICONS.grid, 14, { stroke: 1.8 })),
+    dockToolsLbl,
+    dockToolsDot,
   );
-  const dockChat = dockTab(ICONS.bubbleRound, tl("Ask"), () => go("prompt"));
-  const dockHome = dockTab(ICONS.house, tl("Home"), () => go("overview"));
-  const dockMusic = dockTab(ICONS.musicNote, tl("Music"), () => go("music"));
-  const dockWeather = dockTab(ICONS.cloudSun, tl("Weather"), () => go("weather"));
-  const dockClips = dockTab(ICONS.clipboard, tl("Clips"), () => go("clipboard"));
-  const dockNotes = dockTab(ICONS.calendar, tl("Notes"), () => go("agenda"), "tab-agenda");
-  dockNotes.append(h("i", { class: "tab-dot" }));
-  const dockMail = dockTab(ICONS.envelope, tl("Mail"), () => go("mail"));
-  const dockConvert = dockTab(ICONS.convert, tl("Convert"), () => go("convert"));
-  const dockCamera = dockTab(ICONS.camera, tl("Camera"), () => go("camera"));
-  const dockShelf = dockTab(ICONS.shelf, tl("Shelf"), () => go("shelf"));
-  const dockSend = dockTab(ICONS.send, tl("Send"), () => go("send"));
 
+  const toolSend = toolTile(ICONS.send, tl("Send"), () => go("send"));
+  const toolConvert = toolTile(ICONS.convert, tl("Convert"), () => go("convert"));
+  const toolNotes = toolTile(ICONS.calendar, tl("Notes"), () => go("agenda"), "tile-agenda");
+  toolNotes.append(h("i", { class: "tile-dot" }));
+  const toolMail = toolTile(ICONS.envelope, tl("Mail"), () => go("mail"));
+  const toolWeather = toolTile(ICONS.cloudSun, tl("Weather"), () => go("weather"));
+  const toolCamera = toolTile(ICONS.camera, tl("Camera"), () => go("camera"));
+  const toolDrop = toolTile(ICONS.plus, tl("Drop"), () => go("upload"));
+  const toolSoundIco = h("span", { class: "dock-tool-ico" }, svg(ICONS.speakerLine, 16, { stroke: 1.75 }));
+  const toolSoundLbl = h("span", { class: "dock-tool-lbl", text: tl("Sound") });
+  const toolSound = h(
+    "button",
+    {
+      type: "button",
+      class: "dock-tool-tile",
+      title: tl("Mute"),
+      onclick: () => {
+        actions.toggleSound();
+      },
+    },
+    toolSoundIco,
+    toolSoundLbl,
+  );
+
+  const toolsPopover = h(
+    "div",
+    { id: "dock-tools-popover", hidden: true },
+    h("div", { class: "dock-tools-grid" }, toolSend, toolConvert, toolNotes, toolMail, toolWeather, toolCamera, toolDrop, toolSound),
+  );
+
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("keydown", (e) => {
+      if ((e as KeyboardEvent).key === "Escape" && toolsOpen) {
+        setToolsOpen(false);
+      }
+    });
+    window.addEventListener("pointerdown", (e) => {
+      if (!toolsOpen) return;
+      const target = e.target as Node | null;
+      if (target && (toolsPopover.contains(target) || dockTools.contains(target))) return;
+      setToolsOpen(false);
+    });
+  }
+
+  const dockTabsWrap = h(
+    "div",
+    { class: "dock-tabs" },
+    dockIndicator,
+    dockHome,
+    dockChat,
+    dockMusic,
+    dockClips,
+    dockShelf,
+    dockTools,
+  );
   const dockEl = h(
     "div",
     { id: "dock" },
-    h("div", { class: "dock-tabs" }, dockPlus, dockHome, dockChat, dockMusic, dockWeather, dockClips, dockShelf, dockSend, dockNotes, dockMail, dockConvert, dockCamera),
+    toolsPopover,
+    dockTabsWrap,
     h("div", { class: "dock-actions" }, closeBtn),
   );
+
+  const TOOL_VIEW_LABELS: Partial<Record<IslandViewName, () => string>> = {
+    send: () => t("Send"),
+    convert: () => t("Convert"),
+    agenda: () => t("Notes"),
+    mail: () => t("Mail"),
+    weather: () => t("Weather"),
+    camera: () => t("Camera"),
+    upload: () => t("Drop"),
+  };
+
+  function measureIndicator() {
+    const active = dockTabsWrap.querySelector(".dock-tab.on") as HTMLElement | null;
+    if (!active || active.offsetWidth <= 0) {
+      dockIndicator.style.opacity = "0";
+      return;
+    }
+    dockIndicator.style.opacity = "1";
+    dockIndicator.style.width = `${active.offsetWidth}px`;
+    dockIndicator.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
+  }
+
+  function syncIndicator() {
+    if (typeof requestAnimationFrame !== "function") return;
+    requestAnimationFrame(() => measureIndicator());
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => measureIndicator());
+    ro.observe(dockTabsWrap);
+    for (const tab of [dockHome, dockChat, dockMusic, dockClips, dockShelf, dockTools]) {
+      ro.observe(tab);
+    }
+  }
 
   return {
     el,
     dockEl,
     sync() {
       const v = State.view;
+      if (v !== lastView || State.mode !== "expanded") {
+        lastView = v;
+        if (toolsOpen) setToolsOpen(false);
+      }
       dockEl.dataset.pageIcons = State.settings.pageIcons === false ? "off" : "on";
       const now = new Date();
       const dateStr = now.toLocaleDateString(language(), {
@@ -300,6 +429,7 @@ export function buildHeader(actions: ViewActions): ViewHeader {
       const tempStr = weatherOn && snap ? formatTemp(snap.tempC, Weather.unit) : "";
       if (topTemp.textContent !== tempStr) topTemp.textContent = tempStr;
       topTemp.style.display = tempStr ? "" : "none";
+      topSep.style.display = tempStr ? "" : "none";
       topLeftBtn.style.cursor = weatherOn ? "" : "default";
 
       const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -318,38 +448,54 @@ export function buildHeader(actions: ViewActions): ViewHeader {
       const mailOn = State.settings.featureMail !== false;
       const convertOn = State.settings.featureConvert !== false;
       const cameraOn = State.settings.featureCamera !== false;
-      dockPlus.style.display = uploadOn ? "" : "none";
+
       dockChat.style.display = chatOn ? "" : "none";
       dockMusic.style.display = musicOn ? "" : "none";
-      dockWeather.style.display = weatherDockOn ? "" : "none";
       dockClips.style.display = clipsOn ? "" : "none";
-      dockNotes.style.display = agendaOn ? "" : "none";
-      dockMail.style.display = mailOn ? "" : "none";
-      dockConvert.style.display = convertOn ? "" : "none";
-      dockCamera.style.display = cameraOn ? "" : "none";
 
-      dockPlus.classList.toggle("on", v === "upload");
+      toolDrop.style.display = uploadOn ? "" : "none";
+      toolWeather.style.display = weatherDockOn ? "" : "none";
+      toolNotes.style.display = agendaOn ? "" : "none";
+      toolMail.style.display = mailOn ? "" : "none";
+      toolConvert.style.display = convertOn ? "" : "none";
+      toolCamera.style.display = cameraOn ? "" : "none";
+
+      const isToolView = v in TOOL_VIEW_LABELS;
       dockHome.classList.toggle("on", v === "overview" || v === "empty");
       dockChat.classList.toggle("on", v === "prompt" || v === "launch");
       dockMusic.classList.toggle("on", v === "music");
-      dockWeather.classList.toggle("on", v === "weather");
       dockClips.classList.toggle("on", v === "clipboard");
-      dockNotes.classList.toggle("on", v === "agenda");
-      dockMail.classList.toggle("on", v === "mail");
-      dockConvert.classList.toggle("on", v === "convert");
-      dockCamera.classList.toggle("on", v === "camera");
       dockShelf.classList.toggle("on", v === "shelf");
-      dockSend.classList.toggle("on", v === "send");
+      dockTools.classList.toggle("on", isToolView);
+
+      const nextToolLbl = isToolView ? TOOL_VIEW_LABELS[v]!() : t("Tools");
+      if (dockToolsLbl.textContent !== nextToolLbl) dockToolsLbl.textContent = nextToolLbl;
+
+      toolSend.classList.toggle("on", v === "send");
+      toolConvert.classList.toggle("on", v === "convert");
+      toolNotes.classList.toggle("on", v === "agenda");
+      toolMail.classList.toggle("on", v === "mail");
+      toolWeather.classList.toggle("on", v === "weather");
+      toolCamera.classList.toggle("on", v === "camera");
+      toolDrop.classList.toggle("on", v === "upload");
 
       const todayPending = agendaOn ? pendingCountForDate(loadAgendaTasks(), dayKey(now)) : 0;
-      dockNotes.classList.toggle("has-pending", todayPending > 0);
+      dockTools.classList.toggle("has-pending", todayPending > 0);
+      toolNotes.classList.toggle("has-pending", todayPending > 0);
+
       gearBtn.classList.toggle("on", v === "settings");
       clear(gearBtn);
       gearBtn.append(v === "settings" ? svg(ICONS.gearFill, 14) : svg(ICONS.gearLine, 14, { stroke: 1.7 }));
-      clear(soundBtn);
-      soundBtn.append(svg(State.settings.soundEnabled ? ICONS.speakerLine : ICONS.speakerSlashLine, 14, { stroke: 1.7 }));
+
+      const soundOn = State.settings.soundEnabled !== false;
+      toolSound.classList.toggle("muted", !soundOn);
+      clear(toolSoundIco);
+      toolSoundIco.append(svg(soundOn ? ICONS.speakerLine : ICONS.speakerSlashLine, 16, { stroke: 1.75 }));
+      toolSoundLbl.textContent = soundOn ? t("Sound") : t("Muted");
+
       closeBtn.style.display = State.pendingApproval ? "none" : "";
       syncPlanPills();
+      syncIndicator();
       el.style.opacity = v === "confused" ? "0" : "1";
     },
   };
@@ -405,6 +551,7 @@ function buildHomeDashboard(
   );
   const weatherFeels = h("span", { class: "dash-w-val", text: "--" });
   const weatherHum = h("span", { class: "dash-w-val", text: "--" });
+  const weatherAqiVal = h("span", { class: "dash-w-val", text: "--" });
   const weatherBadge = h("span", { class: "dash-w-badge" });
   const weatherCond = h("div", { class: "dash-w-cond", text: t("Loading…") });
   const weatherTemp = h("div", { class: "dash-w-temp", text: "--°" });
@@ -418,24 +565,33 @@ function buildHomeDashboard(
         actions.setView("weather");
       },
     },
-    h("div", { class: "dash-w-top" }, weatherOrb, weatherCityBtn),
+    h("div", { class: "dash-w-top" }, weatherCityBtn, weatherOrb),
+    h(
+      "div",
+      { class: "dash-w-center" },
+      weatherTemp,
+      h("div", { class: "dash-w-meta" }, weatherCond, weatherBadge),
+    ),
     h(
       "div",
       { class: "dash-w-bottom" },
-      h(
-        "div",
-        { class: "dash-w-metrics" },
-        h("div", { class: "dash-w-metric" }, h("span", { class: "dash-w-lbl", text: t("Feels like") }), weatherFeels),
-        h("div", { class: "dash-w-metric" }, h("span", { class: "dash-w-lbl", text: t("Humidity") }), weatherHum),
-      ),
-      h("div", { class: "dash-w-hero" }, weatherBadge, weatherCond, weatherTemp),
+      h("div", { class: "dash-w-metric" }, h("span", { class: "dash-w-lbl", text: t("Feels like") }), weatherFeels),
+      h("div", { class: "dash-w-metric" }, h("span", { class: "dash-w-lbl", text: t("Humidity") }), weatherHum),
+      h("div", { class: "dash-w-metric" }, h("span", { class: "dash-w-lbl", text: "AQI" }), weatherAqiVal),
     ),
   );
 
-  // ── Column 2: Mini Interactive Calendar Card ──────────────────────────────
-  let calMonth = new Date();
-  calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1);
+  // ── Column 2: Week Strip + Today's Agenda Card ────────────────────────────
+  let calWeekAnchor = new Date();
+  calWeekAnchor = new Date(calWeekAnchor.getFullYear(), calWeekAnchor.getMonth(), calWeekAnchor.getDate());
   let lastCalKey = "";
+
+  function weekDaysFor(anchor: Date): Date[] {
+    const base = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
+    const dow = (base.getDay() + 6) % 7; // Mon=0 .. Sun=6
+    base.setDate(base.getDate() - dow);
+    return Array.from({ length: 7 }, (_, i) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + i));
+  }
 
   const calTitleBtn = h("button", {
     type: "button",
@@ -444,7 +600,7 @@ function buildHomeDashboard(
       e.stopPropagation();
       actions.blip();
       const now = new Date();
-      calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      calWeekAnchor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       lastCalKey = "";
       renderCalendar();
     },
@@ -457,7 +613,7 @@ function buildHomeDashboard(
       onclick: (e: Event) => {
         e.stopPropagation();
         actions.blip();
-        calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1);
+        calWeekAnchor = new Date(calWeekAnchor.getFullYear(), calWeekAnchor.getMonth(), calWeekAnchor.getDate() - 7);
         lastCalKey = "";
         renderCalendar();
       },
@@ -472,58 +628,88 @@ function buildHomeDashboard(
       onclick: (e: Event) => {
         e.stopPropagation();
         actions.blip();
-        calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1);
+        calWeekAnchor = new Date(calWeekAnchor.getFullYear(), calWeekAnchor.getMonth(), calWeekAnchor.getDate() + 7);
         lastCalKey = "";
         renderCalendar();
       },
     },
     svg(ICONS.chevronRight, 9, { stroke: 2 }),
   );
-  const calWeekdays = h("div", { class: "dash-cal-weekdays" });
-  const calGrid = h("div", { class: "dash-cal-grid" });
+  const calWeekStrip = h("div", { class: "dash-week-strip" });
+  const calAgendaList = h("div", { class: "dash-agenda-mini" });
 
   function renderCalendar() {
     const agendaTasks = loadAgendaTasks();
     const today = new Date();
     const todayKey = dayKey(today);
-    const monthStr = calMonth.toLocaleDateString(language(), { month: "long" });
-    const key = `${calMonth.getFullYear()}-${calMonth.getMonth()}:${todayKey}:${language()}:${agendaTasks.length}:${agendaTasks.filter((t) => t.completed).length}`;
+    const days = weekDaysFor(calWeekAnchor);
+    const midDate = days[3] ?? calWeekAnchor;
+    const monthStr = midDate.toLocaleDateString(language(), { month: "long" });
+    const todayTasks = tasksForDay(agendaTasks, todayKey);
+    const todaySig = todayTasks
+      .slice(0, 3)
+      .map((item) => `${item.id}:${item.completed ? 1 : 0}:${item.time ?? ""}:${item.title}`)
+      .join("|");
+    const key = `${dayKey(days[0])}:${todayKey}:${language()}:${agendaTasks.length}:${agendaTasks.filter((item) => item.completed).length}:${todaySig}`;
     if (key === lastCalKey) return;
     lastCalKey = key;
 
     calTitleBtn.textContent = monthStr;
-    clear(calWeekdays);
-    for (let d = 0; d < 7; d++) {
-      const lbl = new Date(2024, 0, 1 + d).toLocaleDateString(language(), { weekday: "narrow" });
-      calWeekdays.append(h("span", { text: lbl }));
-    }
-
-    clear(calGrid);
-    for (const dt of monthDays(calMonth)) {
+    clear(calWeekStrip);
+    for (const dt of days) {
       const k = dayKey(dt);
-      const inMonth = dt.getMonth() === calMonth.getMonth();
       const isToday = k === todayKey;
       const pending = pendingCountForDate(agendaTasks, k);
-      const cls = ["dash-cal-day", inMonth ? "" : "out", isToday ? "today" : "", pending > 0 ? "has-dot" : ""]
-        .filter(Boolean)
-        .join(" ");
-      calGrid.append(
-        h("button", {
-          type: "button",
-          class: cls,
-          text: String(dt.getDate()),
-          onclick: (e: Event) => {
-            e.stopPropagation();
-            actions.blip();
-            window.dispatchEvent(
-              new CustomEvent("aira:agenda-select-date", {
-                detail: { year: dt.getFullYear(), month: dt.getMonth(), date: dt.getDate() },
-              }),
-            );
-            actions.setView("agenda");
+      const dowLbl = dt.toLocaleDateString(language(), { weekday: "narrow" });
+      const cls = ["dash-week-day", isToday ? "today" : "", pending > 0 ? "has-dot" : ""].filter(Boolean).join(" ");
+      calWeekStrip.append(
+        h(
+          "button",
+          {
+            type: "button",
+            class: cls,
+            onclick: (e: Event) => {
+              e.stopPropagation();
+              actions.blip();
+              window.dispatchEvent(
+                new CustomEvent("aira:agenda-select-date", {
+                  detail: { year: dt.getFullYear(), month: dt.getMonth(), date: dt.getDate() },
+                }),
+              );
+              actions.setView("agenda");
+            },
           },
-        }),
+          h("span", { class: "dash-week-dow", text: dowLbl }),
+          h("span", { class: "dash-week-num", text: String(dt.getDate()) }),
+          h("span", { class: "dash-week-dot" }),
+        ),
       );
+    }
+
+    clear(calAgendaList);
+    const preview = todayTasks.slice(0, 3);
+    if (preview.length === 0) {
+      calAgendaList.append(
+        h(
+          "div",
+          { class: "dash-agenda-empty" },
+          h("span", { class: "dash-agenda-empty-lbl", text: t("Today") }),
+          h("span", { class: "dash-agenda-empty-sep", text: "·" }),
+          h("span", { class: "dash-agenda-empty-txt", text: tl("No tasks") }),
+        ),
+      );
+    } else {
+      for (const item of preview) {
+        calAgendaList.append(
+          h(
+            "div",
+            { class: item.completed ? "dash-agenda-row done" : "dash-agenda-row" },
+            h("span", { class: "dash-agenda-bullet" }),
+            item.time ? h("span", { class: "dash-agenda-time", text: item.time }) : null,
+            h("span", { class: "dash-agenda-title", text: item.title }),
+          ),
+        );
+      }
     }
   }
 
@@ -537,8 +723,8 @@ function buildHomeDashboard(
       },
     },
     h("div", { class: "dash-cal-head" }, calTitleBtn, h("div", { class: "dash-cal-navs" }, calPrevBtn, calNextBtn)),
-    calWeekdays,
-    calGrid,
+    calWeekStrip,
+    calAgendaList,
   );
 
   // ── Column 3: Semi-Circular Focus Dial Card ───────────────────────────────
@@ -722,36 +908,39 @@ function buildHomeDashboard(
       // 1. Sync Weather column
       const wSnap = Weather.snapshot;
       if (wSnap) {
-        const cond = wmoCondition(wSnap.weatherCode);
-        const wKey = `${wSnap.city}:${wSnap.tempC}:${wSnap.feelsLikeC}:${wSnap.humidity}:${wSnap.weatherCode}:${wSnap.usAqi ?? ""}:${Math.round(wSnap.uvIndex)}:${wSnap.isDay}:${Weather.unit}:${language()}`;
+        const cond = wmoCondition(wSnap.weatherCode, wSnap.isDay);
+        const wKey = `${wSnap.city}:${wSnap.tempC}:${wSnap.feelsLikeC}:${wSnap.humidity}:${wSnap.weatherCode}:${wSnap.usAqi ?? ""}:${Math.round(wSnap.uvIndex)}:${wSnap.isDay}:${wSnap.source ?? ""}:${Weather.unit}:${language()}`;
         if (wKey !== lastWeatherKey) {
           lastWeatherKey = wKey;
           clear(weatherOrb);
-          weatherOrb.append(buildMiniWeatherIcon(cond.kind, wSnap.isDay, 34));
+          weatherOrb.append(buildMiniWeatherIcon(cond.kind, wSnap.isDay, 22));
           weatherOrb.dataset.kind = cond.kind;
+          weatherCard.dataset.mood = cond.kind === "clear" ? (wSnap.isDay ? "clear-day" : "clear-night") : cond.kind;
           weatherCity.textContent = wSnap.city;
           weatherFeels.textContent = formatTemp(wSnap.feelsLikeC, Weather.unit);
           weatherHum.textContent = `${Math.round(wSnap.humidity)}%`;
           weatherCond.textContent = t(cond.label);
           weatherTemp.textContent = formatTemp(wSnap.tempC, Weather.unit);
           const aqi = aqiInfo(wSnap.usAqi);
-          if (aqi && wSnap.usAqi != null) {
-            weatherBadge.textContent = `AQI ${Math.round(wSnap.usAqi)} · UV ${Math.round(wSnap.uvIndex)}`;
-            weatherBadge.style.color = aqi.color;
-            weatherBadge.style.display = "";
+          weatherAqiVal.textContent = aqi && wSnap.usAqi != null ? String(Math.round(wSnap.usAqi)) : `UV ${Math.round(wSnap.uvIndex)}`;
+          if (wSnap.daily.length > 0) {
+            const hi = formatTemp(wSnap.daily[0].tempMaxC, Weather.unit);
+            const lo = formatTemp(wSnap.daily[0].tempMinC, Weather.unit);
+            weatherBadge.textContent = `H ${hi} · L ${lo}`;
           } else {
             weatherBadge.textContent = `UV ${Math.round(wSnap.uvIndex)}`;
-            weatherBadge.style.color = "";
-            weatherBadge.style.display = "";
           }
+          weatherBadge.style.color = "";
+          weatherBadge.style.display = "";
         }
       } else if (lastWeatherKey !== "empty") {
         lastWeatherKey = "empty";
         clear(weatherOrb);
-        weatherOrb.append(buildMiniWeatherIcon("clear", true, 34));
+        weatherOrb.append(buildMiniWeatherIcon("clear", true, 22));
         weatherCity.textContent = t("Weather");
         weatherCond.textContent = Weather.loading ? t("Loading…") : t("Weather");
         weatherTemp.textContent = "--°";
+        weatherAqiVal.textContent = "--";
         weatherBadge.style.display = "none";
       }
 

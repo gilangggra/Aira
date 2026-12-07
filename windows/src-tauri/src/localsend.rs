@@ -419,7 +419,7 @@ pub async fn localsend_send_files(
         return Err("No valid files selected".to_string());
     }
 
-    let client = tls_tolerant_client(Duration::from_secs(120))?;
+    let client = tls_tolerant_client(Duration::from_secs(300))?;
     let base = format!("{}://{}:{}", device.protocol, device.ip, device.port);
 
     struct FileEntry {
@@ -523,13 +523,24 @@ pub async fn localsend_send_files(
                 status: "sending".to_string(),
             },
         );
-        let bytes = match tokio::fs::read(&entry.path).await {
-            Ok(b) => b,
+        let file = match tokio::fs::File::open(&entry.path).await {
+            Ok(f) => f,
             Err(_) => {
                 failed += 1;
                 continue;
             }
         };
+        let stream = futures_util::stream::unfold(file, |mut f| async move {
+            let mut buf = vec![0u8; 64 * 1024];
+            match f.read(&mut buf).await {
+                Ok(0) => None,
+                Ok(n) => {
+                    buf.truncate(n);
+                    Some((Ok::<Vec<u8>, std::io::Error>(buf), f))
+                }
+                Err(e) => Some((Err(e), f)),
+            }
+        });
         let upload_url = format!(
             "{base}/api/localsend/v2/upload?sessionId={}&fileId={}&token={}",
             url_encode(&prep.session_id),
@@ -537,11 +548,11 @@ pub async fn localsend_send_files(
             url_encode(token),
         );
         let mime = mime_for_ext(&entry.ext);
-        let _ = entry.size;
         let up = client
             .post(&upload_url)
             .header("Content-Type", mime)
-            .body(bytes)
+            .header("Content-Length", entry.size.to_string())
+            .body(reqwest::Body::wrap_stream(stream))
             .send()
             .await;
         match up {
@@ -567,10 +578,15 @@ pub async fn localsend_send_files(
     if failed > 0 && sent == 0 {
         return Err(format!("Failed to upload files to {}", device.alias));
     }
+    let message = if failed > 0 {
+        format!("Sent {sent} of {} files ({failed} failed)", sent + failed)
+    } else {
+        format!("Sent to {}", device.alias)
+    };
     Ok(SendTransferResult {
         sent,
         failed,
-        message: format!("Sent to {}", device.alias),
+        message,
     })
 }
 
@@ -661,7 +677,7 @@ fn render_qr_landing_html(session: &QrSession) -> String {
   .size {{ font-size: 12px; color: #9ea4b0; margin-top: 2px; }}
   .btn {{
     flex-shrink: 0; font-size: 13px; font-weight: 600;
-    background: #0a84ff; color: #fff; padding: 7px 14px; border-radius: 999px;
+    background: #f5f6f8; color: #0d0e11; padding: 7px 14px; border-radius: 999px;
   }}
 </style>
 </head>

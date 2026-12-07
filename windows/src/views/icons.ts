@@ -132,4 +132,6 @@ export const ICONS = {
   bolt: "M13.2 2.5 5.4 13h5.4l-1.2 8.5L18.6 11h-5.4l1-8.5z",
   // battery (stroked)
   battery: "M3 8.5A1.5 1.5 0 0 1 4.5 7h13A1.5 1.5 0 0 1 19 8.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3 15.5v-7zM21 10.5v3",
+  // square.grid.2x2 (stroked) — Tools launcher
+  grid: "M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z",
 } as const;
