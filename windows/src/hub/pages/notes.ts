@@ -65,7 +65,7 @@ export async function notesPage(page: HTMLElement, ctx: HubContext) {
         drawList();
       });
     }, "primary");
-    b.prepend(h("span", { class: "hub-rec", style: "background:#170c04;box-shadow:none;margin-inline-end:8px" }));
+    b.prepend(h("span", { class: "hub-rec", style: "background:#ffffff;box-shadow:0 0 0 2px rgba(255,255,255,0.22);margin-inline-end:7px" }));
     return b;
   }
 

@@ -8,7 +8,7 @@ import { h, clear } from "../views/dom";
 import { t, onLanguageChange } from "../i18n/i18n";
 import { onEvent } from "../core/bridge";
 import { FlowBridge, type FlowPrefs, type FlowStatus, type ModelsStatus, flowKeyId } from "../core/flow";
-import { hero, liveMochi, setVoiceLevel, setWindowShown } from "./hero";
+import { liveMochi, setVoiceLevel, setWindowShown } from "./hero";
 import { icon, keyLabel } from "./ui";
 import { searchSettings, type SettingsSearchHit } from "./search";
 
@@ -113,6 +113,8 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
   const statusLine = h("div", { class: "hub-status" });
   const scroll = h("div", { class: "hub-scroll" });
   let rendering = 0;
+  let currentHeadActs: HTMLElement | null = null;
+  let currentHeadSub: HTMLElement | null = null;
 
   const ctx: HubContext = {
     get status() {
@@ -131,7 +133,16 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
       drawStatus();
       await FlowBridge.setPrefs(next);
     },
-    hero: (page, title, subtitle, actions = [], compact = false) => hero(page, title, subtitle, actions, compact),
+    hero: (_page, _title, subtitle, actions = []) => {
+      if (subtitle && currentHeadSub && !currentHeadSub.textContent) {
+        currentHeadSub.textContent = subtitle;
+        currentHeadSub.hidden = false;
+      }
+      if (actions.length > 0 && currentHeadActs) {
+        currentHeadActs.append(...actions);
+      }
+      return h("div", { class: "hub-hero-placeholder", style: "display:none" });
+    },
   };
 
   function drawStatus() {
@@ -171,17 +182,32 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
     for (const [id, el] of items) el.classList.toggle("on", id === current);
     updateSearchRowHighlights();
     const token = ++rendering;
-    const page_ = h("div", { class: "hub-page" });
-    const sub = def.subtitle?.();
+    const isFlow = Boolean(opts.flowPages[def.id]);
+    const page_ = h("div", { class: "hub-page", "data-kind": isFlow ? "flow" : "notch" });
+    const sub = def.subtitle?.() ?? "";
+    const subEl = h("p", { class: "hub-page-sub", text: sub });
+    if (!sub) subEl.hidden = true;
+    const headActs = h("div", { class: "hub-page-head-acts" });
+    currentHeadSub = subEl;
+    currentHeadActs = headActs;
     const head = h(
       "header",
       { class: "hub-page-head" },
-      h("span", { class: "hub-ico-sq lg", style: `--sq:${def.color}` }, icon(def.icon)),
       h(
         "div",
-        { class: "hub-page-head-meta" },
-        h("h1", { class: "hub-page-title", text: def.title() }),
-        sub ? h("p", { class: "hub-page-sub", text: sub }) : null,
+        { class: "hub-page-head-inner" },
+        h(
+          "div",
+          { class: "hub-page-head-left" },
+          h("span", { class: "hub-ico-sq lg", style: `--sq:${def.color}` }, icon(def.icon)),
+          h(
+            "div",
+            { class: "hub-page-head-meta" },
+            h("h1", { class: "hub-page-title", text: def.title() }),
+            subEl,
+          ),
+        ),
+        headActs,
       ),
     );
     const bodyWrap = h("div", { class: "hub-page-body" });
