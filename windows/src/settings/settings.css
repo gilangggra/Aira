@@ -1381,7 +1381,7 @@ section > h2 {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-button:where(:not(.hub-item):not(.hub-search-row):not(.hub-search-clear):not(.switch):not(.secret-toggle):not(.notch-style-card):not(.notch-info-card):not(.preset-chip):not(.tint-stepper-btn):not(.hub-link):not(.hub-icon)) {
+button:where(:not(.hub-item):not(.hub-search-row):not(.hub-search-clear):not(.switch):not(.secret-toggle):not(.notch-style-card):not(.notch-info-card):not(.preset-chip):not(.tint-stepper-btn):not(.hub-link):not(.hub-icon):not(.hub-note-item):not(.hub-speaker):not(.keycap)) {
   border-radius: 7px;
   padding: 6px 12px;
   font: 500 12.5px/1.1 var(--font);
@@ -1551,23 +1551,5 @@ input[type="range"]::-webkit-slider-thumb {
   border-color: rgba(10, 132, 255, 0.32);
 }
 
-/* Crisp macOS translucent scrollbars */
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
+/* Crisp macOS translucent scrollbars (managed cleanly in hub.css). */
 

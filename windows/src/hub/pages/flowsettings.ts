@@ -5,7 +5,7 @@
 import { h, clear } from "../../views/dom";
 import { LANGUAGES, t } from "../../i18n/i18n";
 import { onEvent } from "../../core/bridge";
-import { FlowBridge, flowKeyId, type Edge, type FlowKey, type ModelsStatus } from "../../core/flow";
+import { activeModelState, FlowBridge, flowKeyId, type Edge, type FlowKey, type ModelsStatus } from "../../core/flow";
 import { comboFromKeys } from "../keys";
 import type { HubContext } from "../shell";
 import { pageSave } from "../save";
@@ -15,13 +15,7 @@ import { anchor, button, card, divider, keyKeycap, keycap, keyLabel, label, numb
 export function modelsControl(ctx: HubContext, onReady?: () => void): HTMLElement {
   const el = h("div", { style: "display:flex;align-items:center;gap:8px" });
   let confirming = false;
-  const getActiveState = (models: ModelsStatus): import("../../core/flow").ModelState => {
-    const engine = ctx.status.prefs.engine || models.activeEngine || "whisper";
-    if (engine === "parakeet") {
-      return models.parakeet;
-    }
-    return models.whisper ?? models.parakeet;
-  };
+  const getActiveState = (models: ModelsStatus) => activeModelState(ctx.status.prefs, models);
 
   const draw = (models: ModelsStatus) => {
     clear(el);

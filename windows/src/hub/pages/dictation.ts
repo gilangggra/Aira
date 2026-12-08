@@ -5,7 +5,7 @@
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { onEvent } from "../../core/bridge";
-import { FlowBridge, type FlowEntry, type FlowStats, flowKeyId } from "../../core/flow";
+import { activeModelState, FlowBridge, type FlowEntry, type FlowStats, flowKeyId } from "../../core/flow";
 import type { HubContext } from "../shell";
 import { emptyState, glowCard } from "../hero";
 import { button, icon, iconButton, keyLabel, label, number, row, shortCount, toggle } from "../ui";
@@ -32,7 +32,7 @@ function time(ms: number): string {
 export async function dictationPage(page: HTMLElement, ctx: HubContext) {
   const status = ctx.status;
   const key = keyLabel(status.keys === "wayland" ? "wayland" : flowKeyId(status.prefs), status.platform);
-  const ready = status.prefs.enabled && status.models.parakeet.state === "ready";
+  const ready = status.prefs.enabled && activeModelState(status.prefs, status.models).state === "ready";
 
   const record = button(t("Record a call"), () => {
     void FlowBridge.startNote().then(() => ctx.navigate("notes"), (err) => alertLine.replaceChildren(String(err)));

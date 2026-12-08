@@ -5,9 +5,40 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
-  build:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      macos: ${{ steps.filter.outputs.macos }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "macos=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CHANGED=$(git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD")
+          elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED=$(git diff --name-only "${{ github.event.before }}..${{ github.sha }}" 2>/dev/null || git diff --name-only HEAD~1..HEAD)
+          else
+            echo "macos=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s\n' "$CHANGED" | grep -Eq '^(macos|NotchBuddy|scripts|tests)/'; then
+            echo "macos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "macos=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  macos:
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -270,3 +301,20 @@ jobs:
             -destination 'generic/platform=iOS' \
             build \
             CODE_SIGNING_ALLOWED=NO
+
+  build:
+    needs: [changes, macos]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check macOS build gate
+        run: |
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "Path detection failed (result: ${{ needs.changes.result }})"
+            exit 1
+          fi
+          if [ "${{ needs.changes.outputs.macos }}" = "true" ] && [ "${{ needs.macos.result }}" != "success" ]; then
+            echo "macOS build failed or was cancelled (result: ${{ needs.macos.result }})"
+            exit 1
+          fi
+          echo "Build check passed (macos_changed=${{ needs.changes.outputs.macos }}, macos_result=${{ needs.macos.result }})"

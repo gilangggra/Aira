@@ -4,7 +4,7 @@
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { onEvent } from "../../core/bridge";
-import { FlowBridge, clock, speakerColor, type Note, type NotesState } from "../../core/flow";
+import { activeModelState, FlowBridge, clock, speakerColor, type Note, type NotesState } from "../../core/flow";
 import type { HubContext } from "../shell";
 import { emptyState, glowCard } from "../hero";
 import { button, iconButton, segmented } from "../ui";
@@ -26,7 +26,7 @@ export async function notesPage(page: HTMLElement, ctx: HubContext) {
   let exportResult: { id: string; path?: string; error?: string } | null = null;
 
   page.append(ctx.hero("notes", t("Notetaker"), t("Your calls transcribed person by person, with a summary and the to-dos. No bot in the meeting."), [], true));
-  if (ctx.status.models.parakeet.state !== "ready") {
+  if (activeModelState(ctx.status.prefs, ctx.status.models).state !== "ready") {
     page.append(glowCard(
       "#3B9EFF",
       h("div", { style: "font:700 15px var(--font)", text: t("One download, then offline") }),

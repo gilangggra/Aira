@@ -4,7 +4,7 @@
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { Bridge } from "../../core/bridge";
-import type { VoiceOutput } from "../../core/flow";
+import { activeModelState, type VoiceOutput } from "../../core/flow";
 import type { HubContext } from "../shell";
 import { button, card, divider, label, row, segmented, toggle } from "../ui";
 import { modelsControl } from "./flowsettings";
@@ -45,7 +45,7 @@ export async function voicePage(page: HTMLElement, ctx: HubContext) {
   const prefs = status.prefs;
   page.append(ctx.hero("voice", "OK Aira", t("Say « OK Aira », then ask anything: add a pill, play music, the weather, an email to prepare.")));
 
-  const activeModel = prefs.engine === "parakeet" ? status.models.parakeet : (status.models.whisper ?? status.models.parakeet);
+  const activeModel = activeModelState(prefs, status.models);
   const ready = activeModel.state === "ready";
   page.append(label(t("Listening")));
   const main = card(

@@ -1039,6 +1039,16 @@ button.hub-icon svg {
   height: 64px;
 }
 
+.hub-card .hub-empty,
+.hub-note-detail .hub-empty {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-height: 150px;
+  padding: 20px 12px;
+}
+
 /* ── Statistics ───────────────────────────────────────────────────────────── */
 
 .hub-stat-row {
@@ -1085,7 +1095,7 @@ button.hub-icon svg {
   align-items: flex-end;
   gap: 4px;
   height: 180px;
-  border-bottom: 1px dashed rgba(251, 146, 60, 0.35);
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
 }
 
 .hub-bars i {
@@ -1158,6 +1168,8 @@ button.hub-icon svg {
   width: 20px;
   height: 20px;
   padding: 0;
+  border: 0;
+  box-shadow: none;
   border-radius: 50%;
   background: transparent;
   color: var(--hub-secondary);
@@ -1221,35 +1233,49 @@ button.hub-icon svg {
 
 .hub-notes {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  min-height: 420px;
-  border-radius: 14px;
+  grid-template-columns: 270px minmax(0, 1fr);
+  min-height: 440px;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--hub-line);
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--hub-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
 }
 
 .hub-notes-list {
   border-inline-end: 1px solid var(--hub-line);
-  padding: 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.14);
 }
 
 .hub-note-item {
   text-align: start;
-  border-radius: 10px;
-  padding: 10px 12px;
+  border: 0;
+  box-shadow: none;
+  border-radius: 8px;
+  padding: 9px 11px;
   background: transparent;
   display: flex;
   flex-direction: column;
   gap: 3px;
   color: var(--hub-text);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.hub-note-item:hover:not(.on) {
+  background: rgba(255, 255, 255, 0.055);
 }
 
 .hub-note-item.on {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(10, 132, 255, 0.22);
+  color: #ffffff;
+}
+
+.hub-note-item.on .m {
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .hub-note-item .t {
@@ -1288,6 +1314,8 @@ button.hub-icon svg {
   align-items: center;
   gap: 7px;
   padding: 4px 10px 4px 4px;
+  border: 0;
+  box-shadow: none;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   font-size: 13px;
@@ -1385,6 +1413,14 @@ button.hub-icon svg {
     flex-direction: column;
     align-items: flex-start;
   }
+  .hub-notes {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .hub-notes-list {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--hub-line);
+  }
 }
 
 @media (max-width: 680px) {
@@ -1464,8 +1500,8 @@ button.hub-icon svg {
    arrows and no track. (Chromium ignores these once scrollbar-width or
    scrollbar-color is set on the element, so those stay unset.) */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   background: transparent;
 }
 ::-webkit-scrollbar-track,
@@ -1479,7 +1515,7 @@ button.hub-icon svg {
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.16);
-  border: 3px solid transparent;
+  border: 2px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
   min-height: 36px;

@@ -7,7 +7,7 @@ import "./hub.css";
 import { h, clear } from "../views/dom";
 import { t, onLanguageChange } from "../i18n/i18n";
 import { onEvent } from "../core/bridge";
-import { FlowBridge, type FlowPrefs, type FlowStatus, type ModelsStatus, flowKeyId } from "../core/flow";
+import { activeModelState, FlowBridge, type FlowPrefs, type FlowStatus, type ModelsStatus, flowKeyId } from "../core/flow";
 import { liveMochi, setVoiceLevel, setWindowShown } from "./hero";
 import { icon, keyLabel } from "./ui";
 import { searchSettings, type SettingsSearchHit } from "./search";
@@ -113,8 +113,6 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
   const statusLine = h("div", { class: "hub-status" });
   const scroll = h("div", { class: "hub-scroll" });
   let rendering = 0;
-  let currentHeadActs: HTMLElement | null = null;
-  let currentHeadSub: HTMLElement | null = null;
 
   const ctx: HubContext = {
     get status() {
@@ -133,21 +131,12 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
       drawStatus();
       await FlowBridge.setPrefs(next);
     },
-    hero: (_page, _title, subtitle, actions = []) => {
-      if (subtitle && currentHeadSub && !currentHeadSub.textContent) {
-        currentHeadSub.textContent = subtitle;
-        currentHeadSub.hidden = false;
-      }
-      if (actions.length > 0 && currentHeadActs) {
-        currentHeadActs.append(...actions);
-      }
-      return h("div", { class: "hub-hero-placeholder", style: "display:none" });
-    },
+    hero: () => h("div", { class: "hub-hero-placeholder", style: "display:none" }),
   };
 
   function drawStatus() {
     clear(statusLine);
-    const models = status.models.parakeet.state;
+    const models = activeModelState(status.prefs, status.models).state;
     let color = "#6b7079";
     let text: string;
     if (!status.prefs.enabled) {
@@ -188,8 +177,32 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
     const subEl = h("p", { class: "hub-page-sub", text: sub });
     if (!sub) subEl.hidden = true;
     const headActs = h("div", { class: "hub-page-head-acts" });
-    currentHeadSub = subEl;
-    currentHeadActs = headActs;
+    const pageCtx: HubContext = {
+      get status() {
+        return ctx.status;
+      },
+      navigate: ctx.navigate,
+      refresh: ctx.refresh,
+      setPrefs: ctx.setPrefs,
+      get onLeave() {
+        return ctx.onLeave;
+      },
+      set onLeave(fn) {
+        if (token === rendering) ctx.onLeave = fn;
+        else fn?.();
+      },
+      hero: (_page, _title, subtitle, actions = []) => {
+        if (token !== rendering) return h("div", { class: "hub-hero-placeholder", style: "display:none" });
+        if (subtitle && !subEl.textContent) {
+          subEl.textContent = subtitle;
+          subEl.hidden = false;
+        }
+        if (actions.length > 0) {
+          headActs.append(...actions);
+        }
+        return h("div", { class: "hub-hero-placeholder", style: "display:none" });
+      },
+    };
     const head = h(
       "header",
       { class: "hub-page-head" },
@@ -214,7 +227,7 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
     page_.append(head, bodyWrap);
     const renderer = opts.flowPages[def.id];
     if (renderer) {
-      await renderer(bodyWrap, ctx);
+      await renderer(bodyWrap, pageCtx);
     } else {
       const container = h("div", { id: "settings-root" });
       bodyWrap.append(container);
