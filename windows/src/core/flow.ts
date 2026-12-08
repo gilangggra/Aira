@@ -78,6 +78,16 @@ export interface ModelsStatus {
   downloadMb: number;
 }
 
+/** State of the active speech recognition model (`whisper` or `parakeet`). */
+export function activeModelState(
+  prefs: Pick<FlowPrefs, "engine"> | undefined,
+  models: Pick<ModelsStatus, "parakeet" | "whisper" | "activeEngine">,
+): ModelState {
+  const engine = prefs?.engine || models?.activeEngine || "whisper";
+  if (engine === "parakeet") return models.parakeet;
+  return models.whisper ?? models.parakeet;
+}
+
 export interface FlowStatus {
   prefs: FlowPrefs;
   models: ModelsStatus;

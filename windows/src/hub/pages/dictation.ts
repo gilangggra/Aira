@@ -5,10 +5,10 @@
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { onEvent } from "../../core/bridge";
-import { FlowBridge, type FlowEntry, type FlowStats, flowKeyId } from "../../core/flow";
+import { activeModelState, FlowBridge, type FlowEntry, type FlowStats, flowKeyId } from "../../core/flow";
 import type { HubContext } from "../shell";
 import { emptyState, glowCard } from "../hero";
-import { button, card, icon, iconButton, keyLabel, label, number, row, shortCount, toggle } from "../ui";
+import { button, icon, iconButton, keyLabel, label, number, row, shortCount, toggle } from "../ui";
 import { modelsControl } from "./flowsettings";
 import { pageSave } from "../save";
 
@@ -32,12 +32,12 @@ function time(ms: number): string {
 export async function dictationPage(page: HTMLElement, ctx: HubContext) {
   const status = ctx.status;
   const key = keyLabel(status.keys === "wayland" ? "wayland" : flowKeyId(status.prefs), status.platform);
-  const ready = status.prefs.enabled && status.models.parakeet.state === "ready";
+  const ready = status.prefs.enabled && activeModelState(status.prefs, status.models).state === "ready";
 
   const record = button(t("Record a call"), () => {
     void FlowBridge.startNote().then(() => ctx.navigate("notes"), (err) => alertLine.replaceChildren(String(err)));
   }, "primary");
-  record.prepend(h("span", { class: "hub-rec", style: "background:#170c04;box-shadow:none;margin-inline-end:8px" }));
+  record.prepend(h("span", { class: "hub-rec", style: "background:#ffffff;box-shadow:0 0 0 2px rgba(255,255,255,0.22);margin-inline-end:7px" }));
   const alertLine = h("div", { class: "hub-note" });
   const hello = status.userName ? t("Hello {0}", { 0: status.userName }) : t("Hello");
   page.append(ctx.hero("dictation", hello, t("Hold {0} anywhere, speak, let go: it's pasted.", { 0: key }), [record]));
@@ -93,46 +93,62 @@ export async function dictationPage(page: HTMLElement, ctx: HubContext) {
     }
   }
 
-  const left = h("div", { style: "display:flex;flex-direction:column;gap:10px;min-width:0" },
-    h("div", { class: "hub-history-head" }, label(t("History")), search),
+  const okBadge = h("div", { class: "hub-ok" });
+  okBadge.append(icon("check"), h("span", { text: t("Unlimited and free") }));
+  okBadge.querySelector("svg")!.setAttribute("style", "width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.3");
+
+  const kpiWrap = h("div", { class: "hub-kpi-wrap" }, kpiStrip(stats));
+  const historyHead = h(
+    "div",
+    { class: "hub-history-head" },
+    h("div", { class: "hub-history-title-group" }, label(t("History")), okBadge),
+    search,
   );
-  left.dataset.anchor = "flow.history";
-  const saveHistory = pageSave(left);
-  left.append(list);
-  const right = h("div", { style: "display:flex;flex-direction:column;gap:14px" }, numbers(stats), promo(ctx));
-  page.append(h("div", { class: "hub-columns" }, left, right));
+  const historySection = h("div", { class: "hub-history-section" }, historyHead, list);
+  historySection.dataset.anchor = "flow.history";
+  const saveHistory = pageSave(historySection);
+
+  page.append(kpiWrap, historySection, promo(ctx));
   draw();
 
   const unlisten = await onEvent<FlowEntry | null>("flow-history", (entry) => {
     if (!entry) return;
     entries = [entry, ...entries.filter((x) => x.id !== entry.id)];
     draw();
-    void FlowBridge.stats().then((s) => right.firstElementChild?.replaceWith(numbers(s)));
+    void FlowBridge.stats().then((s) => kpiWrap.replaceChildren(kpiStrip(s)));
   });
   ctx.onLeave = () => unlisten();
 }
 
-function numbers(stats: FlowStats | null): HTMLElement {
+function kpiStrip(stats: FlowStats | null): HTMLElement {
   const all = stats?.all;
-  const big = (value: string, text: string) => h("div", { class: "hub-big-number" }, h("b", { text: value }), h("span", { text }));
-  const ok = h("div", { class: "hub-ok" });
-  ok.append(icon("check"), h("span", { text: t("Unlimited and free") }));
-  ok.querySelector("svg")!.setAttribute("style", "width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2");
-  return card(
-    big(shortCount(all?.words ?? 0), t("words dictated")),
-    big(number(all?.wordsPerMinute ?? 0), t("words/min")),
-    big(number(stats?.streak ?? 0), t("days in a row")),
-    h("div", { class: "hub-divider" }),
-    ok,
+  const tile = (value: string, text: string) =>
+    h(
+      "div",
+      { class: "hub-kpi-card" },
+      h("span", { class: "hub-kpi-label", text }),
+      h("b", { class: "hub-kpi-value", text: value }),
+    );
+  return h(
+    "div",
+    { class: "hub-kpi-strip" },
+    tile(shortCount(all?.words ?? 0), t("words dictated")),
+    tile(number(all?.wordsPerMinute ?? 0), t("words/min")),
+    tile(number(stats?.streak ?? 0), t("days in a row")),
   );
 }
 
 function promo(ctx: HubContext): HTMLElement {
-  return glowCard(
-    "#FB923C",
-    h("div", { style: "font:700 15px var(--font)", text: t("The Notetaker") }),
-    h("div", { class: "hub-note", style: "color:#b7bbc2", text: t("Your calls transcribed person by person, with a summary and the to-dos. No bot in the meeting.") }),
-    h("button", { class: "hub-link", text: t("Open the Notetaker →"), onclick: () => ctx.navigate("notes") }),
+  return h(
+    "div",
+    { class: "hub-promo-bar" },
+    h(
+      "div",
+      { class: "hub-promo-copy" },
+      h("div", { class: "hub-promo-title", text: t("The Notetaker") }),
+      h("div", { class: "hub-note", text: t("Your calls transcribed person by person, with a summary and the to-dos. No bot in the meeting.") }),
+    ),
+    button(t("Open the Notetaker →"), () => ctx.navigate("notes")),
   );
 }
 

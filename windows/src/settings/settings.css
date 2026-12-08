@@ -1343,3 +1343,213 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   height: 14px;
   stroke: currentColor;
 }
+
+/* ── macOS Sequoia System Settings Polish (Package B) ───────────────────── */
+
+section {
+  background: rgba(255, 255, 255, 0.042);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 12px;
+  padding: 14px 16px;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+section > h2 {
+  font: 600 12.5px/1.2 var(--font);
+  letter-spacing: -0.005em;
+  color: rgba(245, 246, 248, 0.92);
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.setting-item {
+  min-height: 42px;
+  padding: 10px 8px;
+  gap: 16px;
+}
+
+.setting-item:first-child {
+  padding-top: 6px;
+}
+
+.setting-item:last-child {
+  padding-bottom: 4px;
+}
+
+.setting-item + .setting-item {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+button:where(:not(.hub-item):not(.hub-search-row):not(.hub-search-clear):not(.switch):not(.secret-toggle):not(.notch-style-card):not(.notch-info-card):not(.preset-chip):not(.tint-stepper-btn):not(.hub-link):not(.hub-icon):not(.hub-note-item):not(.hub-speaker):not(.keycap)) {
+  border-radius: 7px;
+  padding: 6px 12px;
+  font: 500 12.5px/1.1 var(--font);
+  background: rgba(255, 255, 255, 0.085);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.hub-segmented button {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.switch {
+  border: 0;
+}
+
+button.primary {
+  background: #0a84ff;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+button.primary:hover:not(:disabled) {
+  background: #2b95ff;
+}
+
+input[type="number"],
+input[type="text"],
+input[type="password"] {
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.065);
+  border-color: rgba(255, 255, 255, 0.1);
+  padding: 6px 10px;
+}
+
+input:focus,
+select:focus {
+  border-color: rgba(10, 132, 255, 0.7);
+  box-shadow: 0 0 0 2.5px rgba(10, 132, 255, 0.22);
+}
+
+.keycap {
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.32);
+}
+
+.keycap.recording {
+  border-color: #0a84ff;
+  box-shadow: 0 0 0 2.5px rgba(10, 132, 255, 0.25);
+  color: #ffffff;
+}
+
+.row.shortcut + .row.shortcut {
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+  padding-top: 8px;
+}
+
+/* Native macOS NSPopUpButton double chevron dropdown */
+select {
+  border-radius: 7px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%23c7cad0' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 6.2 8 3.2l3 3M5 9.8l3 3 3-3'/%3E%3C/svg%3E");
+  background-position: right 8px center;
+  padding-right: 26px;
+}
+
+/* Native macOS Range Slider */
+input[type="range"] {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  accent-color: #0a84ff;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+/* Native macOS NSSegmentedControl */
+.hub-segmented {
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hub-segmented button.on {
+  background: rgba(255, 255, 255, 0.17);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 4px rgba(0, 0, 0, 0.32);
+}
+
+.switch {
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.switch.on {
+  background: #30d158;
+}
+
+.switch::after {
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.switch.on::after {
+  transform: translateX(16px);
+}
+
+/* Crisp macOS system-blue visual pickers + centered SVG check badge */
+
+.notch-style-card.on,
+.notch-info-card.on {
+  border-color: #0a84ff;
+  background: rgba(10, 132, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.28);
+}
+
+.notch-style-check,
+.notch-info-check {
+  width: 17px;
+  height: 17px;
+  background: #0a84ff;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 6px rgba(10, 132, 255, 0.36);
+}
+
+.notch-info-check {
+  top: 8px;
+  right: 8px;
+}
+
+.notch-style-check svg,
+.notch-info-check svg {
+  display: block;
+}
+
+.ni-conv-tag.on {
+  background: rgba(10, 132, 255, 0.18);
+  color: #60a5fa;
+  border-color: rgba(10, 132, 255, 0.32);
+}
+
+/* Crisp macOS translucent scrollbars (managed cleanly in hub.css). */
+

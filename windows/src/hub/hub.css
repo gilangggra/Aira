@@ -3,17 +3,17 @@
    look as the Mac's Coucou window (FlowHub.swift). */
 
 :root {
-  --hub-panel: #0e0f11;
-  --hub-card: #18191c;
-  --hub-field: #1f2024;
-  --hub-line: rgba(255, 255, 255, 0.07);
+  --hub-panel: #141518;
+  --hub-card: rgba(255, 255, 255, 0.042);
+  --hub-field: rgba(255, 255, 255, 0.065);
+  --hub-line: rgba(255, 255, 255, 0.075);
   --hub-text: #f5f6f8;
   --hub-body: #e1e3e6;
-  --hub-secondary: #8e939c;
-  --hub-muted: #6b7079;
-  --hub-accent: #fb923c;
-  --hub-on-accent: #170c04;
-  --hub-green: #34d399;
+  --hub-secondary: rgba(235, 235, 245, 0.6);
+  --hub-muted: rgba(235, 235, 245, 0.42);
+  --hub-accent: #0a84ff;
+  --hub-on-accent: #ffffff;
+  --hub-green: #30d158;
   --hub-red: #ff453a;
 }
 
@@ -40,6 +40,8 @@ body.hub-window {
   flex-direction: column;
   gap: 3px;
   padding: 18px 12px 12px;
+  background: linear-gradient(180deg, #111216 0%, #0b0c0f 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
   overflow: hidden;
 }
 
@@ -59,19 +61,20 @@ body.hub-window {
 
 /* ── Settings search field & results ── */
 .hub-search {
-  flex: 0 0 38px;
+  flex: 0 0 30px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 38px;
-  min-height: 38px;
-  padding: 0 12px;
-  margin: 0 4px 12px;
-  background: var(--hub-card);
-  border-radius: 10px;
+  gap: 7px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 9px;
+  margin: 0 2px 10px;
+  background: rgba(255, 255, 255, 0.065);
+  border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   box-sizing: border-box;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .hub-search:hover {
@@ -79,7 +82,9 @@ body.hub-window {
 }
 
 .hub-search:focus-within {
-  border-color: rgba(110, 86, 207, 0.6);
+  border-color: rgba(10, 132, 255, 0.65);
+  background: rgba(255, 255, 255, 0.085);
+  box-shadow: 0 0 0 2.5px rgba(10, 132, 255, 0.22);
 }
 
 .hub-search svg.hub-search-icon {
@@ -217,16 +222,16 @@ body.hub-window {
   text-overflow: ellipsis;
 }
 
-/* Card anchor glow */
+/* Card anchor glow (macOS System Blue) */
 @keyframes hub-card-glow {
   0% {
     box-shadow: 0 0 0 0 transparent;
   }
   30% {
-    box-shadow: 0 0 0 2px var(--hub-accent, #6e56cf), 0 0 16px rgba(110, 86, 207, 0.6);
+    box-shadow: 0 0 0 2px #0a84ff, 0 0 16px rgba(10, 132, 255, 0.42);
   }
   75% {
-    box-shadow: 0 0 0 2px var(--hub-accent, #6e56cf), 0 0 16px rgba(110, 86, 207, 0.6);
+    box-shadow: 0 0 0 2px #0a84ff, 0 0 16px rgba(10, 132, 255, 0.42);
   }
   100% {
     box-shadow: 0 0 0 0 transparent;
@@ -238,41 +243,73 @@ body.hub-window {
 }
 
 .hub-group {
-  font: 700 10.5px var(--font);
-  letter-spacing: 0.12em;
+  font: 600 10.5px/1 var(--font);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--hub-muted);
-  padding: 12px 10px 6px;
+  color: rgba(235, 235, 245, 0.42);
+  padding: 12px 10px 5px;
 }
 
 .hub-item {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   width: 100%;
-  padding: 0 12px;
-  height: 32px;
-  border-radius: 9px;
+  padding: 0 8px;
+  height: 30px;
+  border: 0;
+  box-shadow: none;
+  border-radius: 7px;
   background: transparent;
-  color: #c7cad0;
-  font: 500 13.5px var(--font);
+  color: rgba(245, 246, 248, 0.86);
+  font: 500 13px/1 var(--font);
   text-align: start;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
+.hub-ico-sq {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sq, #636366);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.hub-ico-sq.lg {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 7px;
+}
+
+.hub-ico-sq svg,
 .hub-item svg {
-  width: 17px;
-  height: 17px;
-  flex: 0 0 17px;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.9;
+  opacity: 1;
+}
+
+.hub-ico-sq.lg svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
 }
 
 .hub-item:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
   transform: none;
 }
 
@@ -281,14 +318,18 @@ body.hub-window {
 }
 
 .hub-item.on {
-  background: rgba(255, 255, 255, 0.09);
-  color: var(--hub-text);
+  background: #0a84ff;
+  color: #ffffff;
   font-weight: 600;
+}
+
+.hub-item.on .hub-ico-sq {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .hub-side .spacer {
   flex: 1 1 auto;
-  min-height: 12px;
+  min-height: 10px;
 }
 
 .hub-groups,
@@ -303,11 +344,13 @@ body.hub-window {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.05);
+  padding: 8px 10px;
+  margin-top: 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   color: var(--hub-secondary);
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.3;
 }
 
@@ -319,19 +362,19 @@ body.hub-window {
 .hub-version {
   flex: 0 0 auto;
   color: var(--hub-muted);
-  font-size: 11px;
-  padding: 8px 12px 0;
+  font-size: 10.5px;
+  padding: 7px 10px 2px;
 }
 
-/* ── Panel ────────────────────────────────────────────────────────────────── */
+/* ── Panel (Full-Bleed macOS Split View + Sticky Frosted Header) ──────────── */
 
 .hub-panel {
   flex: 1 1 auto;
   min-width: 0;
-  margin: 12px 12px 12px 0;
-  border-radius: 22px;
-  background: var(--hub-panel);
-  border: 1px solid var(--hub-line);
+  margin: 0;
+  border-radius: 0;
+  background: #141518;
+  border: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -340,15 +383,92 @@ body.hub-window {
 .hub-scroll {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 24px 28px 28px;
+  padding: 0 0 28px;
 }
 
 .hub-page {
-  max-width: 780px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 0;
+}
+
+.hub-page-head {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: rgba(20, 21, 24, 0.84);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.hub-page-head-inner {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 13px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hub-page[data-kind="flow"] .hub-page-head-inner,
+.hub-page[data-kind="flow"] .hub-page-body {
+  max-width: 940px;
+}
+
+.hub-page-head-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.hub-page-head-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hub-page-head-acts:empty {
+  display: none;
+}
+
+.hub-page-head-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hub-page-title {
+  font: 600 16px/1.2 var(--font);
+  letter-spacing: -0.015em;
+  color: #f5f6f8;
+  margin: 0;
+}
+
+.hub-page-sub {
+  font: 400 11.5px/1.3 var(--font);
+  color: rgba(235, 235, 245, 0.56);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hub-page-body {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px 32px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 /* The notch's pages keep their sections as they ship, at the panel's width. */
@@ -356,25 +476,16 @@ body.hub-window {
   max-width: none;
   margin: 0;
   padding: 0;
+  gap: 14px;
 }
 
 /* ── Hero band ────────────────────────────────────────────────────────────── */
-
-/* The band's black and its colour, painted by the page too: the canvas draws
-   the same over it, with the particles, once its frames run. */
-.hub-page-title {
-  font: 600 20px/1.25 var(--font);
-  letter-spacing: -0.015em;
-  color: var(--hub-text);
-  margin: 0 0 2px;
-}
 
 .hub-hero {
   display: none !important;
 }
 
-.hub-hero,
-.hub-glow {
+.hub-hero {
   background:
     radial-gradient(ellipse 60% 90% at 92% -15%, var(--hero-glow, transparent), transparent 70%),
     linear-gradient(to bottom left, var(--hero-tint, transparent), transparent 65%),
@@ -447,88 +558,99 @@ body.hub-window {
 /* ── Cards, rows and controls of the Flow pages ───────────────────────────── */
 
 .hub-label {
-  font: 700 11px var(--font);
-  letter-spacing: 0.12em;
+  font: 600 11px/1 var(--font);
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--hub-muted);
-  padding: 4px 2px 0;
+  padding: 6px 4px 0;
 }
 
 .hub-card {
   background: var(--hub-card);
   border: 1px solid var(--hub-line);
-  border-radius: 14px;
-  padding: 16px 18px;
+  border-radius: 12px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
 }
 
 .hub-row {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 30px;
+  min-height: 36px;
   margin: 0 -8px;
-  padding: 4px 8px;
+  padding: 5px 8px;
   border-radius: 8px;
   transition: background 0.12s ease;
 }
 
 .hub-row:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .hub-row .text {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
 .hub-row .title {
-  font: 600 13.5px var(--font);
+  font: 500 13px/1.3 var(--font);
+  color: var(--hub-text);
 }
 
 .hub-row .detail,
 .hub-note {
-  font-size: 12px;
+  font-size: 11.5px;
+  line-height: 1.4;
   color: var(--hub-secondary);
 }
 
 .hub-divider {
   height: 1px;
-  background: var(--hub-line);
-  margin: 0 -2px;
+  background: rgba(255, 255, 255, 0.06);
+  margin: 0;
 }
 
 .hub-keycap {
-  font: 600 12.5px var(--font);
-  padding: 0 10px;
-  height: 26px;
+  font: 500 11.5px/1 var(--mono);
+  padding: 0 9px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.32);
   white-space: nowrap;
 }
 
 button.hub-btn {
-  border-radius: 10px;
-  padding: 8px 14px;
-  font: 600 12.5px var(--font);
-  background: rgba(255, 255, 255, 0.09);
+  border-radius: 7px;
+  padding: 6px 12px;
+  font: 500 12.5px/1.1 var(--font);
+  background: rgba(255, 255, 255, 0.085);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   color: var(--hub-text);
 }
 
 button.hub-btn.primary {
-  background: var(--hub-accent);
-  color: var(--hub-on-accent);
+  background: #0a84ff;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 button.hub-btn.primary:hover:not(:disabled) {
-  background: #fdab63;
+  background: #2b95ff;
 }
 
 button.hub-btn.danger {
@@ -566,19 +688,22 @@ button.hub-icon svg {
 .hub-input,
 .hub-select,
 .hub-textarea {
-  font: 400 13px var(--font);
+  font: 400 12.5px var(--font);
   color: var(--hub-text);
   background: var(--hub-field);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 9px;
-  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  padding: 6px 10px;
   outline: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
 }
 
 .hub-input:focus,
 .hub-textarea:focus,
 .hub-select:focus {
-  border-color: rgba(251, 146, 60, 0.6);
+  border-color: rgba(10, 132, 255, 0.7);
+  background: rgba(255, 255, 255, 0.085);
+  box-shadow: 0 0 0 2.5px rgba(10, 132, 255, 0.22);
 }
 
 .hub-textarea {
@@ -637,10 +762,16 @@ button.hub-icon svg {
 
 .hub-ok {
   color: var(--hub-green);
+  font-size: 12px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(48, 209, 88, 0.12);
+  border: 1px solid rgba(48, 209, 88, 0.22);
 }
 
 .hub-warn {
@@ -652,24 +783,98 @@ button.hub-icon svg {
   font-size: 12.5px;
 }
 
-/* ── Dictation page ───────────────────────────────────────────────────────── */
+/* ── Dictation page (Wispr Flow + macOS Sequoia Bento Layout) ─────────────── */
+
+.hub-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hub-kpi-card {
+  background: var(--hub-card);
+  border: 1px solid var(--hub-line);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  padding: 15px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hub-kpi-label {
+  font: 500 12px/1.2 var(--font);
+  color: var(--hub-secondary);
+}
+
+.hub-kpi-value {
+  font: 600 28px/1.05 var(--font);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: #f5f6f8;
+}
+
+.hub-history-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hub-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hub-history-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hub-history-head .hub-input {
+  margin-inline-start: auto;
+  width: 240px;
+}
+
+.hub-promo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse 65% 120% at 95% 0%, rgba(10, 132, 255, 0.14), transparent 65%),
+    linear-gradient(135deg, rgba(10, 132, 255, 0.07) 0%, rgba(255, 255, 255, 0.036) 55%, rgba(255, 255, 255, 0.022) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.hub-promo-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hub-promo-title {
+  font: 600 14px/1.25 var(--font);
+  color: #f5f6f8;
+}
+
+.hub-promo-bar button {
+  flex-shrink: 0;
+}
 
 .hub-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 270px;
   gap: 20px;
   align-items: start;
-}
-
-.hub-history-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.hub-history-head .hub-input {
-  margin-inline-start: auto;
-  width: 210px;
 }
 
 .hub-day {
@@ -681,15 +886,21 @@ button.hub-icon svg {
 .hub-entries {
   background: var(--hub-card);
   border: 1px solid var(--hub-line);
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
 }
 
 .hub-entry {
   display: flex;
-  gap: 18px;
-  padding: 16px 18px;
-  border-top: 1px solid var(--hub-line);
+  gap: 16px;
+  padding: 13px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background 0.12s ease;
+}
+
+.hub-entry:hover {
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .hub-entry:first-child {
@@ -734,47 +945,59 @@ button.hub-icon svg {
   display: flex;
   gap: 6px;
   align-self: flex-start;
-  opacity: 0.55;
+  opacity: 0;
+  transition: opacity 0.14s ease;
 }
 
-.hub-entry:hover .tools {
+.hub-entry:hover .tools,
+.hub-entry:focus-within .tools {
   opacity: 1;
 }
 
 .hub-big-number {
   display: flex;
   align-items: baseline;
-  gap: 9px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.hub-big-number + .hub-big-number {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 10px;
 }
 
 .hub-big-number b {
-  font: 700 32px var(--font);
-  letter-spacing: -0.02em;
+  font: 600 28px/1 var(--font);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: #f5f6f8;
 }
 
 .hub-big-number span {
   color: var(--hub-secondary);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
-/* A card in a colour: the band's black and particles. */
+/* Apple Sequoia spotlight card — subtle blue-tinted translucent glass, no noisy particles. */
 .hub-glow {
   position: relative;
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
-  border: 1px solid var(--glow-line, rgba(255, 255, 255, 0.1));
+  background:
+    radial-gradient(ellipse 75% 110% at 95% -20%, rgba(10, 132, 255, 0.16), transparent 65%),
+    linear-gradient(135deg, rgba(10, 132, 255, 0.08) 0%, rgba(255, 255, 255, 0.038) 55%, rgba(255, 255, 255, 0.024) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .hub-glow canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  display: none !important;
 }
 
 .hub-glow .inner {
   position: relative;
-  padding: 20px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -797,10 +1020,17 @@ button.hub-icon svg {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 26px 20px;
+  min-height: 184px;
+  padding: 28px 22px;
+  background: var(--hub-card);
+  border: 1px solid var(--hub-line);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
   color: var(--hub-secondary);
-  font-size: 13.5px;
+  font-size: 13px;
+  line-height: 1.5;
   text-align: center;
 }
 
@@ -809,19 +1039,30 @@ button.hub-icon svg {
   height: 64px;
 }
 
+.hub-card .hub-empty,
+.hub-note-detail .hub-empty {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-height: 150px;
+  padding: 20px 12px;
+}
+
 /* ── Statistics ───────────────────────────────────────────────────────────── */
 
 .hub-stat-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .hub-stat {
   background: var(--hub-card);
   border: 1px solid var(--hub-line);
-  border-radius: 14px;
-  padding: 16px 18px;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  padding: 15px 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -854,7 +1095,7 @@ button.hub-icon svg {
   align-items: flex-end;
   gap: 4px;
   height: 180px;
-  border-bottom: 1px dashed rgba(251, 146, 60, 0.35);
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
 }
 
 .hub-bars i {
@@ -927,6 +1168,8 @@ button.hub-icon svg {
   width: 20px;
   height: 20px;
   padding: 0;
+  border: 0;
+  box-shadow: none;
   border-radius: 50%;
   background: transparent;
   color: var(--hub-secondary);
@@ -990,35 +1233,49 @@ button.hub-icon svg {
 
 .hub-notes {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  min-height: 420px;
-  border-radius: 14px;
+  grid-template-columns: 270px minmax(0, 1fr);
+  min-height: 440px;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--hub-line);
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--hub-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
 }
 
 .hub-notes-list {
   border-inline-end: 1px solid var(--hub-line);
-  padding: 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.14);
 }
 
 .hub-note-item {
   text-align: start;
-  border-radius: 10px;
-  padding: 10px 12px;
+  border: 0;
+  box-shadow: none;
+  border-radius: 8px;
+  padding: 9px 11px;
   background: transparent;
   display: flex;
   flex-direction: column;
   gap: 3px;
   color: var(--hub-text);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.hub-note-item:hover:not(.on) {
+  background: rgba(255, 255, 255, 0.055);
 }
 
 .hub-note-item.on {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(10, 132, 255, 0.22);
+  color: #ffffff;
+}
+
+.hub-note-item.on .m {
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .hub-note-item .t {
@@ -1057,6 +1314,8 @@ button.hub-icon svg {
   align-items: center;
   gap: 7px;
   padding: 4px 10px 4px 4px;
+  border: 0;
+  box-shadow: none;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   font-size: 13px;
@@ -1140,41 +1399,54 @@ button.hub-icon svg {
 
 @media (max-width: 900px) {
   .hub-side {
-    width: 196px;
-    flex: 0 0 196px;
+    width: 200px;
+    flex: 0 0 200px;
     padding: 14px 10px 10px;
   }
-  .hub-panel {
-    margin: 8px 8px 8px 0;
-    border-radius: 16px;
+  .hub-page-head-inner {
+    padding: 12px 20px;
   }
-  .hub-scroll {
-    padding: 18px 20px 24px;
+  .hub-page-body {
+    padding: 16px 20px 26px;
   }
-  .hub-page {
-    max-width: 100%;
-    gap: 14px;
+  .hub-promo-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .hub-notes {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .hub-notes-list {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--hub-line);
+  }
+}
+
+@media (max-width: 680px) {
+  .hub-kpi-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hub-history-head {
+    flex-wrap: wrap;
+  }
+  .hub-history-head .hub-input {
+    width: 100%;
   }
 }
 
 @media (min-width: 1280px) {
   .hub-side {
-    width: 248px;
-    flex: 0 0 248px;
-    padding: 20px 14px 14px;
-  }
-  .hub-scroll {
-    padding: 28px 40px 36px;
-  }
-  .hub-page {
-    max-width: 940px;
-    gap: 20px;
+    width: 240px;
+    flex: 0 0 240px;
+    padding: 18px 14px 14px;
   }
 }
 
-@media (min-width: 1600px) {
-  .hub-page {
-    max-width: 1040px;
+@media (min-width: 1500px) {
+  .hub-page[data-kind="flow"] .hub-page-head-inner,
+  .hub-page[data-kind="flow"] .hub-page-body {
+    max-width: 1020px;
   }
 }
 
@@ -1228,8 +1500,8 @@ button.hub-icon svg {
    arrows and no track. (Chromium ignores these once scrollbar-width or
    scrollbar-color is set on the element, so those stay unset.) */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   background: transparent;
 }
 ::-webkit-scrollbar-track,
@@ -1243,7 +1515,7 @@ button.hub-icon svg {
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.16);
-  border: 3px solid transparent;
+  border: 2px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
   min-height: 36px;

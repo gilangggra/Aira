@@ -109,11 +109,24 @@ img {
 }
 
 #island[data-mode="hidden"],
-#island[data-mode="compact"] {
-  --island-bg: #050507;
-  --island-ear: #050507;
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+#island[data-mode="compact"],
+#island[data-style][data-mode="hidden"],
+#island[data-style][data-mode="compact"],
+#island[data-style][data-phase]:not([data-music="on"]):not([data-weather="on"])[data-mode="hidden"],
+#island[data-style][data-phase]:not([data-music="on"]):not([data-weather="on"])[data-mode="compact"] {
+  --island-bg: #000000;
+  --island-ear: #000000;
+  background: #000000;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#island[data-shape="island"][data-mode="hidden"],
+#island[data-shape="island"][data-mode="compact"] {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 
 #island[data-style="translucent"] {
@@ -14759,6 +14772,244 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 .send-prog-fill {
   background: #e2e8f0;
 }
+
+/* ── Apple / macOS Monochrome Polish Across All Notch Views (Package A) ─── */
+
+/* 1. Global Primary Buttons, Ask Composer Send, & Tools Popover (Zero Neon) */
+
+.btn.primary,
+.ag-send-btn.ready {
+  background: #f1f5f9;
+  color: #0d0e11;
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 3px 12px rgba(0, 0, 0, 0.3);
+}
+
+.btn.primary:hover:not(:disabled),
+.ag-send-btn.ready:hover:not(:disabled) {
+  background: #ffffff;
+  color: #000000;
+}
+
+.dock-tool-tile.on {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
+#dock .dock-tab.tab-tools .tab-dot,
+.dock-tool-tile .tile-dot {
+  background: rgba(248, 250, 252, 0.85);
+}
+
+/* 2. Focus / Airadoro Full View (iOS Timer / StandBy Monochrome Precision) */
+
+.airadoro-ring-bg {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+.airadoro-ring-fg {
+  stroke: #f1f5f9;
+  filter: none;
+}
+
+.airadoro-view[data-phase="rest"] .airadoro-ring-fg {
+  stroke: #cbd5e1;
+}
+
+.airadoro-view[data-phase="paused"] .airadoro-ring-fg {
+  stroke: rgba(248, 250, 252, 0.42);
+}
+
+.airadoro-progress-track {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.airadoro-progress-fill {
+  background: #e2e8f0;
+}
+
+.airadoro-dur-seg {
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.airadoro-dur-btn {
+  border-radius: 999px;
+  color: rgba(248, 250, 252, 0.62);
+}
+
+.airadoro-dur-btn.on {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* 3. Agenda View (Apple Reminders / Calendar Matte Polish) */
+
+.agenda-cal,
+.agenda-tasks {
+  border-radius: 14px;
+  background: rgba(24, 25, 29, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.agenda-day.today,
+.agenda-day.on,
+.agenda-day.selected {
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.agenda-day-badge,
+.agenda-task-time,
+.agenda-task-repeat {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(248, 250, 252, 0.72);
+}
+
+.agenda-item {
+  border-radius: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  transition: background 0.14s ease;
+}
+
+.agenda-item:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.agenda-check {
+  border-radius: 50%;
+  border: 1.5px solid rgba(248, 250, 252, 0.36);
+  background: transparent;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.agenda-check:hover {
+  border-color: rgba(248, 250, 252, 0.72);
+}
+
+.agenda-item.done .agenda-check,
+.agenda-check.on {
+  background: #f1f5f9;
+  border-color: #f1f5f9;
+  color: #0d0e11;
+}
+
+.agenda-add-btn,
+.agenda-save-btn {
+  background: #f1f5f9;
+  color: #0d0e11;
+  border: 0;
+}
+
+.agenda-add-btn:hover,
+.agenda-save-btn:hover {
+  background: #ffffff;
+}
+
+.agenda-seg-btn.on,
+.agenda-time-chip.on,
+.agenda-time-preset.on {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
+/* 4. Clipboard & Shelf (Alcove / Paste Calm Monochrome Cards & Hover-Reveal) */
+
+.clip-item {
+  border-radius: 12px;
+  background: rgba(24, 25, 29, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.clip-item:hover {
+  background: rgba(34, 36, 42, 0.92);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.clip-item .clip-actions {
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.clip-item:hover .clip-actions,
+.clip-item:focus-within .clip-actions {
+  opacity: 1;
+}
+
+.clip-kind-badge,
+.clip-copied-tag,
+.clip-smart-chip {
+  background: rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(248, 250, 252, 0.8);
+}
+
+.clip-smart-chip:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.clip-ftab.on {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+.shelf-cat,
+.shelf-cat.image,
+.shelf-cat.doc,
+.shelf-cat.code,
+.shelf-cat.archive,
+.shelf-cat.media {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: rgba(248, 250, 252, 0.78);
+}
+
+/* 5. Convert View (macOS Quick Actions Matte Precision) */
+
+.conv-tool {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(248, 250, 252, 0.72);
+}
+
+.conv-tool.ok .conv-tool-dot {
+  background: rgba(248, 250, 252, 0.75);
+  box-shadow: none;
+}
+
+.conv-tool.installing .conv-tool-dot {
+  background: rgba(248, 250, 252, 0.45);
+}
+
+.conv-opt {
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.conv-opt:hover:not(.unavailable) {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.conv-opt:active:not(.unavailable) {
+  transform: scale(0.98);
+}
+
 
 
 
