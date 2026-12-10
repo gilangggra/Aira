@@ -16,7 +16,9 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Semaphore;
 
-use crate::phone_link::pairing::{computer_name, lan_address, qr_svg};
+use crate::phone_link::pairing::{
+    computer_name, lan_address, lan_ipv4_candidates, lan_ipv4_priority, qr_svg,
+};
 
 pub const LOCALSEND_PORT: u16 = 53317;
 pub const LOCALSEND_MULTICAST: &str = "224.0.0.167";
@@ -194,13 +196,18 @@ fn parse_device_from_json(raw: &[u8], ip: IpAddr, default_port: u16) -> Option<S
 
 fn send_multicast_announce() -> Vec<SendDevice> {
     let mut found: HashMap<String, SendDevice> = HashMap::new();
-    let socket = UdpSocket::bind(("0.0.0.0", LOCALSEND_PORT))
-        .or_else(|_| UdpSocket::bind("0.0.0.0:0"));
+    let local_iface = match lan_address() {
+        Some(IpAddr::V4(v4)) => v4,
+        _ => Ipv4Addr::UNSPECIFIED,
+    };
+    let socket = UdpSocket::bind((local_iface, LOCALSEND_PORT))
+        .or_else(|_| UdpSocket::bind((local_iface, 0)))
+        .or_else(|_| UdpSocket::bind(("0.0.0.0", 0)));
     let Ok(socket) = socket else {
         return Vec::new();
     };
     let multicast_ip = Ipv4Addr::new(224, 0, 0, 167);
-    let _ = socket.join_multicast_v4(&multicast_ip, &Ipv4Addr::UNSPECIFIED);
+    let _ = socket.join_multicast_v4(&multicast_ip, &local_iface);
     let _ = socket.set_read_timeout(Some(Duration::from_millis(220)));
     let _ = socket.set_multicast_loop_v4(false);
 
@@ -243,34 +250,53 @@ fn send_multicast_announce() -> Vec<SendDevice> {
 }
 
 async fn scan_lan_subnet_http() -> Vec<SendDevice> {
-    let Some(IpAddr::V4(local_v4)) = lan_address() else {
-        return Vec::new();
-    };
-    let octets = local_v4.octets();
-    let Ok(client) = tls_tolerant_client(Duration::from_millis(900)) else {
-        return Vec::new();
-    };
-    let sem = Arc::new(Semaphore::new(48));
-    let mut handles = Vec::with_capacity(253);
+    let mut targets: Vec<Ipv4Addr> = lan_ipv4_candidates()
+        .into_iter()
+        .filter(|ip| lan_ipv4_priority(*ip).unwrap_or(u8::MAX) < 180)
+        .take(2)
+        .collect();
+    if targets.is_empty() {
+        if let Some(IpAddr::V4(local_v4)) = lan_address() {
+            targets.push(local_v4);
+        } else {
+            return Vec::new();
+        }
+    }
 
-    for host in 1u8..=254u8 {
-        if host == octets[3] {
+    let Ok(client) = tls_tolerant_client(Duration::from_millis(1500)) else {
+        return Vec::new();
+    };
+    let sem = Arc::new(Semaphore::new(64));
+    let mut handles = Vec::with_capacity(targets.len() * 253);
+    let mut seen_subnets: Vec<[u8; 3]> = Vec::new();
+
+    for local_v4 in targets {
+        let octets = local_v4.octets();
+        let prefix = [octets[0], octets[1], octets[2]];
+        if seen_subnets.contains(&prefix) {
             continue;
         }
-        let ip = Ipv4Addr::new(octets[0], octets[1], octets[2], host);
-        let ip_str = ip.to_string();
-        let permit_sem = sem.clone();
-        let http = client.clone();
-        handles.push(tokio::spawn(async move {
-            let Ok(_permit) = permit_sem.acquire().await else {
-                return None;
-            };
-            let addr = SocketAddr::new(IpAddr::V4(ip), LOCALSEND_PORT);
-            match tokio::time::timeout(Duration::from_millis(320), TcpStream::connect(addr)).await {
-                Ok(Ok(_stream)) => probe_endpoint(&http, &ip_str, LOCALSEND_PORT).await,
-                _ => None,
+        seen_subnets.push(prefix);
+
+        for host in 1u8..=254u8 {
+            if host == octets[3] {
+                continue;
             }
-        }));
+            let ip = Ipv4Addr::new(octets[0], octets[1], octets[2], host);
+            let ip_str = ip.to_string();
+            let permit_sem = sem.clone();
+            let http = client.clone();
+            handles.push(tokio::spawn(async move {
+                let Ok(_permit) = permit_sem.acquire().await else {
+                    return None;
+                };
+                let addr = SocketAddr::new(IpAddr::V4(ip), LOCALSEND_PORT);
+                match tokio::time::timeout(Duration::from_millis(650), TcpStream::connect(addr)).await {
+                    Ok(Ok(_stream)) => probe_endpoint(&http, &ip_str, LOCALSEND_PORT).await,
+                    _ => None,
+                }
+            }));
+        }
     }
 
     let mut out = Vec::new();
@@ -857,6 +883,7 @@ pub async fn localsend_start_qr(paths: Vec<String>) -> Result<QrShareStatus, Str
                 Err(_) => continue,
             }
         }
+        bg.stop.store(true, Ordering::Relaxed);
     });
 
     Ok(QrShareStatus {
@@ -879,6 +906,18 @@ pub fn localsend_stop_qr() -> QrShareStatus {
         file_count: 0,
         downloads: 0,
     }
+}
+
+#[tauri::command]
+pub async fn localsend_pick_files(app: AppHandle) -> Vec<String> {
+    let title = crate::i18n::t("Choose files");
+    let picked = tauri::async_runtime::spawn_blocking(move || crate::platform::pick_files(&app, &title))
+        .await
+        .unwrap_or_default();
+    for p in &picked {
+        crate::files::allow_source(p.clone());
+    }
+    picked
 }
 
 #[tauri::command]

@@ -593,6 +593,7 @@ export const Bridge = {
   localsendStartQr: (paths: string[]) => callOrThrow<QrShareStatus>("localsend_start_qr", { paths }),
   localsendStopQr: () => call<QrShareStatus>("localsend_stop_qr"),
   localsendQrStatus: () => call<QrShareStatus>("localsend_qr_status"),
+  localsendPickFiles: () => call<string[]>("localsend_pick_files"),
 
   // ── System HUD & Privacy Dots (src-tauri/src/system_hud.rs) ───────────────
   systemHudSnapshot: () => call<SystemHudSnapshot>("system_hud_snapshot"),

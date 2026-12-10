@@ -49,6 +49,7 @@ export class SendStore {
   progressPct = 0;
   selfInfo: SendSelfInfo | null = null;
   qrStatus: QrShareStatus | null = null;
+  private qrSeq = 0;
   private listeners = new Set<() => void>();
 
   subscribe(fn: () => void): () => void {
@@ -67,7 +68,11 @@ export class SendStore {
     this.resultMessage = null;
     this.sentDone = false;
     if (mode !== "qr" && IS_TAURI) {
+      ++this.qrSeq;
       void Bridge.localsendStopQr();
+      this.qrStatus = null;
+    } else if (mode !== "qr") {
+      ++this.qrSeq;
       this.qrStatus = null;
     }
     this.emit();
@@ -194,23 +199,31 @@ export class SendStore {
 
   async refreshQr() {
     if (!IS_TAURI) return;
+    const seq = ++this.qrSeq;
     if (this.files.length === 0) {
       await Bridge.localsendStopQr();
+      if (seq !== this.qrSeq) return;
       this.qrStatus = null;
       this.emit();
       return;
     }
     try {
       const status = await Bridge.localsendStartQr(this.files.map((f) => f.path));
+      if (seq !== this.qrSeq || this.mode !== "qr" || this.files.length === 0) {
+        void Bridge.localsendStopQr();
+        return;
+      }
       this.qrStatus = status;
       this.errorText = null;
     } catch (err) {
+      if (seq !== this.qrSeq || this.mode !== "qr") return;
       this.errorText = err instanceof Error ? err.message : String(err);
     }
     this.emit();
   }
 
   async stopQrIfRunning() {
+    ++this.qrSeq;
     if (!IS_TAURI || !this.qrStatus?.active) return;
     this.qrStatus = null;
     try {
@@ -262,6 +275,8 @@ export class SendStore {
       return false;
     } finally {
       this.sending = false;
+      this.progressText = null;
+      this.progressPct = 0;
       this.emit();
     }
   }

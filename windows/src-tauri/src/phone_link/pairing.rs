@@ -150,10 +150,85 @@ fn unhex(s: &str) -> Option<Vec<u8>> {
     (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect()
 }
 
-/// This computer's address on the local network: the one the OS would use to
-/// reach the outside. Connecting a UDP socket sends nothing; it only makes the
-/// OS pick the interface.
+/// Priority score for selecting a real LAN IPv4 address over VPN/tunnel adapters
+/// (lower = better; `None` excludes loopback, unspecified, link-local, or non-unicast).
+pub fn lan_ipv4_priority(ip: std::net::Ipv4Addr) -> Option<u8> {
+    if ip.is_loopback() || ip.is_unspecified() || ip.is_link_local() || ip.is_multicast() || ip.is_broadcast() {
+        return None;
+    }
+    let o = ip.octets();
+    // Cloudflare WARP virtual tunnel interface is always 172.16.0.2 (/32)
+    if ip == std::net::Ipv4Addr::new(172, 16, 0, 2) {
+        return Some(200);
+    }
+    // Tailscale / CGNAT VPN tunnels (100.64.0.0/10)
+    if o[0] == 100 && (64..=127).contains(&o[1]) {
+        return Some(190);
+    }
+    let is_rfc1918 = (o[0] == 192 && o[1] == 168)
+        || o[0] == 10
+        || (o[0] == 172 && (16..=31).contains(&o[1]));
+    if !is_rfc1918 {
+        return Some(180);
+    }
+    // Virtual host bridges (Hyper-V/WSL/Docker/ICS) typically use host octet .1
+    if o[3] == 1 {
+        return Some(40);
+    }
+    if o[0] == 192 && o[1] == 168 {
+        return Some(10);
+    }
+    if o[0] == 10 {
+        return Some(15);
+    }
+    Some(20)
+}
+
+/// Candidate IPv4 addresses on this machine ordered by likelihood of being the real LAN/Wi-Fi adapter.
+pub fn lan_ipv4_candidates() -> Vec<std::net::Ipv4Addr> {
+    use std::net::{IpAddr, ToSocketAddrs, UdpSocket};
+
+    let mut found: Vec<std::net::Ipv4Addr> = Vec::new();
+    let mut push = |ip: IpAddr| {
+        if let IpAddr::V4(v4) = ip {
+            if lan_ipv4_priority(v4).is_some() && !found.contains(&v4) {
+                found.push(v4);
+            }
+        }
+    };
+
+    // Probe RFC1918 routes first so VPN default gateways (e.g. Cloudflare WARP 0.0.0.0/0 -> 172.16.0.2)
+    // do not mask the real Wi-Fi/Ethernet adapter.
+    for target in ["192.168.1.1:9", "192.168.0.1:9", "10.0.0.1:9", "172.20.10.1:9", "192.0.2.1:9"] {
+        if let Ok(sock) = UdpSocket::bind("0.0.0.0:0") {
+            if sock.connect(target).is_ok() {
+                if let Ok(addr) = sock.local_addr() {
+                    push(addr.ip());
+                }
+            }
+        }
+    }
+
+    // Also inspect all addresses resolved for the local hostname (covers custom LAN subnets / hotspots).
+    let host = computer_name();
+    if !host.is_empty() {
+        if let Ok(addrs) = (host.as_str(), 0u16).to_socket_addrs() {
+            for sa in addrs {
+                push(sa.ip());
+            }
+        }
+    }
+
+    found.sort_by_key(|ip| lan_ipv4_priority(*ip).unwrap_or(u8::MAX));
+    found
+}
+
+/// This computer's address on the local network, preferring real Wi-Fi/Ethernet
+/// RFC1918 interfaces over VPN tunnels (e.g. Cloudflare WARP 172.16.0.2) or link-local.
 pub fn lan_address() -> Option<std::net::IpAddr> {
+    if let Some(best) = lan_ipv4_candidates().into_iter().next() {
+        return Some(std::net::IpAddr::V4(best));
+    }
     let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
     socket.connect("192.0.2.1:9").ok()?;
     let ip = socket.local_addr().ok()?.ip();
@@ -326,5 +401,23 @@ pub mod tests {
         let svg = qr_svg(&pairing_link("192.168.1.20", 47821, &"ab".repeat(32), &"t".repeat(32), "PC")).unwrap();
         assert!(svg.starts_with("<?xml") || svg.contains("<svg"));
         assert!(!svg.contains("script"));
+    }
+
+    #[test]
+    fn real_lan_ipv4_beats_warp_tailscale_and_link_local() {
+        use std::net::Ipv4Addr;
+        assert_eq!(lan_ipv4_priority(Ipv4Addr::new(127, 0, 0, 1)), None);
+        assert_eq!(lan_ipv4_priority(Ipv4Addr::new(169, 254, 42, 194)), None);
+
+        let wifi = lan_ipv4_priority(Ipv4Addr::new(192, 168, 1, 4)).unwrap();
+        let corp = lan_ipv4_priority(Ipv4Addr::new(10, 0, 4, 22)).unwrap();
+        let bridge = lan_ipv4_priority(Ipv4Addr::new(172, 22, 0, 1)).unwrap();
+        let tailscale = lan_ipv4_priority(Ipv4Addr::new(100, 100, 10, 2)).unwrap();
+        let warp = lan_ipv4_priority(Ipv4Addr::new(172, 16, 0, 2)).unwrap();
+
+        assert!(wifi < corp);
+        assert!(corp < bridge);
+        assert!(bridge < tailscale);
+        assert!(tailscale < warp);
     }
 }

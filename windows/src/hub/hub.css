@@ -308,7 +308,7 @@ body.hub-window {
   flex: 0 0 16px;
 }
 
-.hub-item:hover:not(:disabled) {
+.hub-item:hover:not(.on):not(:disabled) {
   background: rgba(255, 255, 255, 0.06);
   transform: none;
 }
@@ -317,7 +317,8 @@ body.hub-window {
   transform: none;
 }
 
-.hub-item.on {
+.hub-item.on,
+.hub-item.on:hover:not(:disabled) {
   background: #0a84ff;
   color: #ffffff;
   font-weight: 600;
@@ -642,6 +643,10 @@ button.hub-btn {
   color: var(--hub-text);
 }
 
+button.hub-btn:hover:not(.primary):not(.danger):not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 button.hub-btn.primary {
   background: #0a84ff;
   border-color: rgba(255, 255, 255, 0.14);
@@ -656,6 +661,11 @@ button.hub-btn.primary:hover:not(:disabled) {
 button.hub-btn.danger {
   background: rgba(255, 69, 58, 0.14);
   color: #ff8a80;
+}
+
+button.hub-btn.danger:hover:not(:disabled) {
+  background: rgba(255, 69, 58, 0.24);
+  color: #ffb4ad;
 }
 
 button.hub-btn.small {
@@ -673,6 +683,11 @@ button.hub-icon {
   justify-content: center;
   background: rgba(255, 255, 255, 0.06);
   color: #c7cad0;
+}
+
+button.hub-icon:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 button.hub-icon svg {
@@ -1265,11 +1280,12 @@ button.hub-icon svg {
   transition: background 0.12s ease, color 0.12s ease;
 }
 
-.hub-note-item:hover:not(.on) {
+.hub-note-item:hover:not(.on):not(:disabled) {
   background: rgba(255, 255, 255, 0.055);
 }
 
-.hub-note-item.on {
+.hub-note-item.on,
+.hub-note-item.on:hover:not(:disabled) {
   background: rgba(10, 132, 255, 0.22);
   color: #ffffff;
 }

@@ -76,3 +76,78 @@ test("normalizeHexColor and hexToCmykString convert HEX colors accurately", () =
   assert.equal(hexToCmykString("#7C5CFF"), "cmyk(51%, 64%, 0%, 0%)");
   assert.equal(hexToCmykString("#000000"), "cmyk(0%, 0%, 0%, 100%)");
 });
+
+test("SendStore discards stale refreshQr responses when mode changes mid-flight", async () => {
+  const store = new SendStore();
+  const prevInvoke = internals.invoke;
+  let resolveQr;
+  let stopped = 0;
+  internals.invoke = async (cmd, args) => {
+    if (cmd === "shelf_stat_files") {
+      return [{ name: "doc.pdf", path: args.paths[0], size: 1024, ext: "pdf" }];
+    }
+    if (cmd === "localsend_start_qr") {
+      return new Promise((r) => {
+        resolveQr = r;
+      });
+    }
+    if (cmd === "localsend_stop_qr") {
+      stopped++;
+      return { active: false, url: null, qrSvg: null, fileCount: 0, downloads: 0 };
+    }
+    return prevInvoke(cmd, args);
+  };
+  try {
+    await store.addPaths(["C:/docs/doc.pdf"]);
+    store.setMode("qr");
+    assert.ok(resolveQr, "refreshQr started localsend_start_qr");
+
+    // User switches back to localsend before QR server finishes starting
+    store.setMode("localsend");
+    const stopCountBeforeStale = stopped;
+    resolveQr({ active: true, url: "http://192.168.1.10:1234/dl/abc", qrSvg: "<svg/>", fileCount: 1, downloads: 0 });
+    await new Promise((r) => setTimeout(r, 0));
+
+    assert.equal(store.mode, "localsend");
+    assert.equal(store.qrStatus, null);
+    assert.ok(stopped > stopCountBeforeStale, "stale QR session is stopped on backend");
+  } finally {
+    internals.invoke = prevInvoke;
+  }
+});
+
+test("SendStore.sendNow clears progressText and progressPct on failure", async () => {
+  const store = new SendStore();
+  const prevInvoke = internals.invoke;
+  internals.invoke = async (cmd, args) => {
+    if (cmd === "shelf_stat_files") {
+      return [{ name: "big.zip", path: args.paths[0], size: 2048, ext: "zip" }];
+    }
+    if (cmd === "localsend_send_files") {
+      store.progressText = "big.zip (1/1)";
+      store.progressPct = 42;
+      throw new Error("Connection reset");
+    }
+    return prevInvoke(cmd, args);
+  };
+  try {
+    await store.addPaths(["C:/docs/big.zip"]);
+    store.selectDevice({
+      id: "dev2",
+      alias: "Phone",
+      deviceType: "mobile",
+      ip: "192.168.1.30",
+      port: 53317,
+      protocol: "https",
+      version: "2.0",
+    });
+    const ok = await store.sendNow();
+    assert.equal(ok, false);
+    assert.equal(store.sending, false);
+    assert.equal(store.progressText, null);
+    assert.equal(store.progressPct, 0);
+    assert.match(store.errorText ?? "", /Connection reset/);
+  } finally {
+    internals.invoke = prevInvoke;
+  }
+});

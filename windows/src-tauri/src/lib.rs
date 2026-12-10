@@ -1091,6 +1091,7 @@ pub fn run() {
             localsend::localsend_start_qr,
             localsend::localsend_stop_qr,
             localsend::localsend_qr_status,
+            localsend::localsend_pick_files,
             desktop::desktop_mochi_info,
             desktop::desktop_mochi_pick_up,
             desktop::desktop_mochi_carry,
