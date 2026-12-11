@@ -6,6 +6,7 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use std::process::Stdio;
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
@@ -18,11 +19,14 @@ use crate::converter::{find_tool, ConverterEngine};
 use crate::whatsapp::archive;
 use crate::{i18n, log, net, platform, update};
 
+#[cfg(windows)]
 const PANDOC_LATEST_API: &str = "https://api.github.com/repos/jgm/pandoc/releases/latest";
+#[cfg(windows)]
 const FFMPEG_LATEST_API: &str = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest";
 
 const MAX_TOOL_ZIP: usize = 260 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
+#[cfg(windows)]
 const WINGET_TIMEOUT: Duration = Duration::from_secs(600);
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -300,11 +304,7 @@ async fn run_winget(verb: &str, package_id: &str) -> Result<(), String> {
     Err(detail.chars().take(160).collect())
 }
 
-#[cfg(not(windows))]
-async fn run_winget(_verb: &str, _package_id: &str) -> Result<(), String> {
-    Err(i18n::t("Automatic install requires winget or manual download on this system."))
-}
-
+#[cfg(windows)]
 async fn install_via_winget(package_id: &str) -> Result<(), String> {
     run_winget("install", package_id).await
 }
@@ -654,6 +654,7 @@ async fn winget_has_package(package_id: &str) -> bool {
     output.status.success()
 }
 
+#[cfg(windows)]
 async fn wait_for_tool_removal(engine: ConverterEngine, max_wait: Duration) -> Option<PathBuf> {
     let deadline = tokio::time::Instant::now() + max_wait;
     loop {

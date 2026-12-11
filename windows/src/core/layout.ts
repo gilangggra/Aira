@@ -87,7 +87,7 @@ export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
   error: { height: 212, botX: 62, botY: null, botDiameter: 58, agentMode: "column" },
   finished: { height: 212, botX: 62, botY: null, botDiameter: 58, agentMode: "column" },
   confused: { height: 212, botX: 76, botY: null, botDiameter: 66, agentMode: "column" },
-  upload: { height: 220, botX: 140, botY: 104, botDiameter: 62, agentMode: "column" },
+  upload: { height: 268, botX: 320, botY: 19, botDiameter: 22, agentMode: "none" },
   // botY 103 = bar top (42 + 58) + 3, so the dot really rides the bar. The Swift
   // layout says 118 while its own comment says 103; the comment matches the spec.
   uploading: { height: 220, botX: 46, botY: 103, botDiameter: 20, agentMode: "none" },

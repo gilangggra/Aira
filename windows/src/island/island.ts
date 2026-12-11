@@ -135,7 +135,7 @@ const TYPING_VIEWS: ReadonlySet<IslandViewName> = new Set(["prompt", "launch", "
 
 /** Modal/alert views where the bottom navigation dock steps aside so card actions fill cleanly. */
 const DOCK_HIDDEN_VIEWS: ReadonlySet<IslandViewName> = new Set([
-  "greeting", "upload", "uploading", "choose", "approval", "question",
+  "greeting", "uploading", "choose", "approval", "question",
   "error", "finished", "confused", "note", "update", "whatsNew", "reminder",
 ]);
 

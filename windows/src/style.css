@@ -1570,7 +1570,7 @@ input[type="range"]::-webkit-slider-thumb {
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.chat-body.picking .picker,
+.chat-body.picking .picker:not(.ag-project-picker),
 .chat-body.choosing-project .ag-project-picker {
   display: flex;
 }
@@ -15074,6 +15074,365 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 
 .conv-opt:active:not(.unavailable) {
   transform: scale(0.98);
+}
+
+/* 6. Apple Liquid Glass & Semantic Accents (AI Indigo/Purple + Weather/Send Teal) */
+
+.ag-send-btn.ready {
+  background: linear-gradient(135deg, #5e5ce6 0%, #bf5af2 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 4px 14px rgba(191, 90, 242, 0.32);
+}
+
+.ag-send-btn.ready:hover:not(:disabled) {
+  background: linear-gradient(135deg, #6e6cf0 0%, #ce73fa 100%);
+  color: #ffffff;
+}
+
+.ag-composer-bar:focus-within {
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 4px 16px rgba(0, 0, 0, 0.26);
+}
+
+/* Compact Raycast / macOS Spotlight style AI composer for maximum reading space */
+
+.chat-body {
+  padding-top: 2px;
+  padding-bottom: 4px;
+  gap: 5px;
+}
+
+.chat-log {
+  padding: 2px 6px 4px 2px;
+}
+
+.ag-composer-bar {
+  gap: 6px;
+  padding: 8px 10px 7px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+.chat-body.idle-composer .ag-composer-bar {
+  gap: 10px;
+  padding: 12px 13px 10px;
+  border-radius: 15px;
+}
+
+.ag-composer-input {
+  font: 400 12.5px/1.35 var(--font);
+  padding: 1px 2px;
+}
+
+.ag-composer-tools {
+  gap: 6px;
+}
+
+.ag-mode-btn {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+
+.ag-composer-tools .ag-chip-ctl,
+.ag-project-chip.launch-project {
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 10.5px;
+}
+
+.ag-tool-ico {
+  width: 22px;
+  height: 22px;
+}
+
+.ag-send-btn {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.ag-send-btn svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* Raycast / Cursor AI Inspired Model Picker */
+
+.picker {
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.036);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.picker-chips {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-height: 26px;
+  gap: 5px;
+  padding-bottom: 1px;
+  scrollbar-width: none;
+}
+
+.picker-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.picker-chip {
+  flex: 0 0 auto;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  font: 500 11px/1 var(--font);
+  color: rgba(235, 240, 248, 0.68);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.picker-chip:hover {
+  background: rgba(255, 255, 255, 0.085);
+  color: #ffffff;
+}
+
+.picker-chip.on {
+  font-weight: 600;
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.picker-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+}
+
+.picker-rule {
+  flex: 0 0 1px;
+  background: rgba(255, 255, 255, 0.075);
+  opacity: 1;
+}
+
+.picker-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 4px;
+  padding-right: 4px;
+}
+
+.ag-project-picker .picker-list {
+  grid-template-columns: 1fr;
+}
+
+.picker-status,
+.picker-list .picker-rule {
+  grid-column: 1 / -1;
+}
+
+.picker-model {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.024);
+  color: rgba(235, 240, 248, 0.78);
+  font: 500 11.5px/1.25 var(--font);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.picker-model:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.picker-model.on {
+  color: #ffffff;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.picker-model.on::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 6px;
+  background: var(--accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* Drop Zone View: Centered macOS Frosted Drop Card */
+
+.drop-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.018) 100%);
+  border-radius: 16px;
+}
+
+.drop-frame rect {
+  stroke: rgba(255, 255, 255, 0.16);
+}
+
+.drop-card.over {
+  background: radial-gradient(240px 200px at 50% 100%, rgba(10, 132, 255, 0.16), transparent 72%),
+    rgba(255, 255, 255, 0.03);
+}
+
+.drop-card.over .drop-frame rect {
+  stroke: rgba(10, 132, 255, 0.72);
+}
+
+.drop-card.over .drop-title {
+  color: #64d2ff;
+}
+
+.drop-body {
+  padding: 14px 20px;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.drop-title {
+  font: 600 13.5px/1.25 var(--font);
+  color: rgba(248, 250, 252, 0.94);
+  letter-spacing: -0.01em;
+}
+
+.drop-tags {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drop-tags span {
+  font: 500 10.5px/1 var(--font);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(235, 240, 248, 0.76);
+}
+
+.drop-pick-btn {
+  align-self: center;
+  margin-top: 2px;
+  height: 28px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #0a84ff;
+  color: #ffffff;
+  font: 600 11.5px/1 var(--font);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 12px rgba(10, 132, 255, 0.34);
+  transition: background 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+}
+
+.drop-pick-btn:hover {
+  background: #2b95ff;
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  transform: translateY(-0.5px);
+}
+
+.drop-pick-btn:active {
+  transform: scale(0.97);
+}
+
+.chat-history-item.active .chat-history-dot {
+  background: #bf5af2;
+  box-shadow: 0 0 6px rgba(191, 90, 242, 0.55);
+}
+
+.send-ring {
+  border-color: rgba(100, 210, 255, 0.24);
+}
+
+.send-radar-core {
+  background: rgba(100, 210, 255, 0.18);
+  color: #64d2ff;
+}
+
+.send-target-ico.chosen {
+  background: rgba(100, 210, 255, 0.16);
+  color: #64d2ff;
+}
+
+.send-prog-fill {
+  background: linear-gradient(90deg, #0a84ff, #64d2ff);
+}
+
+.top-temp {
+  color: rgba(186, 230, 255, 0.85);
+}
+
+.dash-col,
+.send-pane,
+.conv-pane {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 6px 18px rgba(0, 0, 0, 0.24);
+}
+
+.dash-col:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.24),
+    0 10px 24px rgba(0, 0, 0, 0.32);
+  transform: translateY(-1px);
+}
+
+#dock-tools-popover {
+  background: rgba(14, 16, 22, 0.92);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 20px 48px rgba(0, 0, 0, 0.62);
+}
+
+.dock-tool-tile:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 
