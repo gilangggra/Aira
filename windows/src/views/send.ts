@@ -24,10 +24,17 @@ export function buildSendView(actions: ViewActions): ViewHost {
     if (!IS_TAURI) return;
     actions.holdOpen(true);
     try {
-      const picked = await Bridge.converterPickFile();
-      if (picked) await SendQueue.addPaths([picked]);
+      const multi = await Bridge.localsendPickFiles();
+      if (multi && multi.length > 0) {
+        await SendQueue.addPaths(multi);
+        return;
+      }
+      if (multi === null) {
+        const single = await Bridge.converterPickFile();
+        if (single) await SendQueue.addPaths([single]);
+      }
     } finally {
-      actions.holdOpen(false);
+      actions.holdOpen(SendQueue.radarOpen || SendQueue.sending);
     }
   }
 
@@ -65,8 +72,15 @@ export function buildSendView(actions: ViewActions): ViewHost {
     title: tl("Send"),
     onclick: async () => {
       actions.blip();
-      const ok = await SendQueue.sendNow();
-      if (ok) actions.emote?.("happy");
+      const willTransfer =
+        SendQueue.files.length > 0 && SendQueue.mode === "localsend" && SendQueue.selectedDevice != null;
+      if (willTransfer) actions.holdOpen(true);
+      try {
+        const ok = await SendQueue.sendNow();
+        if (ok) actions.emote?.("happy");
+      } finally {
+        if (willTransfer) actions.holdOpen(SendQueue.radarOpen);
+      }
     },
   }) as HTMLButtonElement;
 
@@ -112,6 +126,7 @@ export function buildSendView(actions: ViewActions): ViewHost {
   async function openRadar() {
     SendQueue.radarOpen = true;
     radarOverlay.hidden = false;
+    actions.holdOpen(true);
     renderRadar();
     await SendQueue.scanDevices();
   }
@@ -120,6 +135,7 @@ export function buildSendView(actions: ViewActions): ViewHost {
     SendQueue.radarOpen = false;
     ipFormOpen = false;
     radarOverlay.hidden = true;
+    actions.holdOpen(SendQueue.sending);
     renderAll();
   }
 
@@ -528,8 +544,16 @@ export function buildSendView(actions: ViewActions): ViewHost {
   FileShelf.subscribe(() => renderLeftPane());
   State.subscribe(() => {
     ensureQrPolling();
-    if (State.view !== "send" && SendQueue.qrStatus?.active) {
-      void SendQueue.stopQrIfRunning();
+    if (State.view !== "send") {
+      if (SendQueue.radarOpen || ipFormOpen) {
+        SendQueue.radarOpen = false;
+        ipFormOpen = false;
+        radarOverlay.hidden = true;
+        actions.holdOpen(false);
+      }
+      if (SendQueue.qrStatus?.active) {
+        void SendQueue.stopQrIfRunning();
+      }
     }
   });
 

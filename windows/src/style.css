@@ -142,33 +142,33 @@ img {
 /* ── Time-of-Day Dynamic Gradients (Pagi, Siang, Sore, Senja, Malam, Fajar) ─ */
 
 #island[data-phase="dawn"] {
-  --phase-grad-1: rgba(96, 78, 158, 0.38);
-  --phase-grad-2: rgba(198, 114, 104, 0.28);
+  --phase-grad-1: rgba(110, 96, 165, 0.16);
+  --phase-grad-2: rgba(190, 120, 112, 0.12);
 }
 
 #island[data-phase="morning"] {
-  --phase-grad-1: rgba(56, 152, 224, 0.34);
-  --phase-grad-2: rgba(45, 190, 175, 0.22);
+  --phase-grad-1: rgba(88, 156, 212, 0.15);
+  --phase-grad-2: rgba(72, 180, 170, 0.10);
 }
 
 #island[data-phase="day"] {
-  --phase-grad-1: rgba(38, 122, 214, 0.34);
-  --phase-grad-2: rgba(64, 164, 232, 0.22);
+  --phase-grad-1: rgba(74, 136, 206, 0.14);
+  --phase-grad-2: rgba(96, 164, 218, 0.10);
 }
 
 #island[data-phase="afternoon"] {
-  --phase-grad-1: rgba(214, 142, 62, 0.30);
-  --phase-grad-2: rgba(164, 96, 86, 0.24);
+  --phase-grad-1: rgba(196, 140, 82, 0.14);
+  --phase-grad-2: rgba(158, 102, 92, 0.10);
 }
 
 #island[data-phase="dusk"] {
-  --phase-grad-1: rgba(124, 68, 148, 0.36);
-  --phase-grad-2: rgba(192, 86, 108, 0.26);
+  --phase-grad-1: rgba(124, 84, 152, 0.16);
+  --phase-grad-2: rgba(182, 98, 116, 0.12);
 }
 
 #island[data-phase="night"] {
-  --phase-grad-1: rgba(36, 54, 112, 0.38);
-  --phase-grad-2: rgba(22, 34, 72, 0.28);
+  --phase-grad-1: rgba(62, 82, 138, 0.16);
+  --phase-grad-2: rgba(38, 52, 96, 0.12);
 }
 
 #island[data-style="glass"][data-phase]:not([data-music="on"]):not([data-weather="on"]) {
@@ -1243,10 +1243,10 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .chip-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ff6b5b, #f7b32b, #2dd4a7, #38bdf8, #a78bfa);
+  background: rgba(248, 250, 252, 0.82);
 }
 
 .chip-label {
@@ -1570,7 +1570,7 @@ input[type="range"]::-webkit-slider-thumb {
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.chat-body.picking .picker,
+.chat-body.picking .picker:not(.ag-project-picker),
 .chat-body.choosing-project .ag-project-picker {
   display: flex;
 }
@@ -1803,8 +1803,8 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .chat-history-item.active .chat-history-dot {
-  background: #818cf8;
-  box-shadow: 0 0 6px rgba(129, 140, 248, 0.65);
+  background: #0a84ff;
+  box-shadow: 0 0 6px rgba(10, 132, 255, 0.55);
 }
 
 .chat-history-text {
@@ -2609,12 +2609,17 @@ input[type="range"]::-webkit-slider-thumb {
   border: 0;
   background: transparent;
   font: 400 10px var(--mono);
-  color: #7c5cffd9;
+  color: #60a5fa;
   text-align: left;
-  cursor: default;
+  cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.int-link:hover {
+  color: #93c5fd;
+  text-decoration: underline;
 }
 
 .int-detail-text {
@@ -3694,6 +3699,15 @@ input[type="range"]::-webkit-slider-thumb {
   background: rgba(37, 211, 102, 0.16);
 }
 
+/* The hour under the text, small and dim, on the bubble's right like WhatsApp's. */
+.wa-time {
+  margin-top: 1px;
+  text-align: right;
+  font: 400 8.5px var(--font);
+  color: var(--dim-3);
+  font-variant-numeric: tabular-nums;
+}
+
 .wa-sender {
   font: 600 9px var(--font);
   color: rgba(37, 211, 102, 0.8);
@@ -4760,8 +4774,8 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #f59e0b;
-  box-shadow: 0 0 4px rgba(245, 158, 11, 0.7);
+  background: #ff9f0a;
+  box-shadow: 0 0 5px rgba(255, 159, 10, 0.55);
 }
 
 .tab-agenda.has-pending .tab-dot {
@@ -4777,10 +4791,10 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   gap: 4px;
   max-width: 116px;
   padding: 2px 6px 2px 5px;
-  border: 1px solid rgba(245, 158, 11, 0.28);
+  border: 1px solid rgba(255, 159, 10, 0.3);
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(245, 158, 11, 0.05));
-  color: #fde68a;
+  background: rgba(255, 159, 10, 0.14);
+  color: #ffd166;
   font: 500 10px var(--font);
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -4794,9 +4808,9 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 }
 
 #compact-agenda:hover {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(245, 158, 11, 0.1));
-  border-color: rgba(245, 158, 11, 0.55);
-  color: #fef3c7;
+  background: rgba(255, 159, 10, 0.22);
+  border-color: rgba(255, 159, 10, 0.5);
+  color: #ffe8a3;
 }
 
 #compact-agenda .compact-agenda-ico {
@@ -10965,12 +10979,16 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 
 .send-radar-overlay {
   position: absolute;
-  inset: 4px 12px 6px;
-  border-radius: 18px;
-  background: rgba(16, 18, 24, 0.94);
+  inset: 0 4px;
+  border-radius: 15px;
+  background: rgba(13, 15, 20, 0.98);
   backdrop-filter: blur(22px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 10px 12px;
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 36px rgba(0, 0, 0, 0.55);
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -12802,15 +12820,20 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   padding: 3px;
   gap: 2px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 4px 16px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   overflow: visible;
 }
 
 #dock .dock-actions {
   grid-column: 3;
   justify-self: end;
+  padding-right: 2px;
 }
 
 .dock-indicator {
@@ -12839,6 +12862,14 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   padding: 0 9px;
   color: rgba(248, 250, 252, 0.62);
   transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+#dock .dock-tab:active,
+.dock-icon-btn:active,
+.top-meta-btn:active,
+.dock-tool-tile:active,
+.send-radar-btn:active {
+  transform: scale(0.95);
 }
 
 #dock .dock-tab:hover {
@@ -14697,7 +14728,7 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 }
 
 .dash-dial-tick.lit {
-  stroke: rgba(255, 255, 255, 0.72);
+  stroke: rgba(255, 159, 10, 0.78);
 }
 
 .dash-dial-bg {
@@ -14705,12 +14736,13 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 }
 
 .dash-dial-fg {
-  stroke: #e2e8f0;
-  filter: none;
+  stroke: #ff9f0a;
+  filter: drop-shadow(0 0 5px rgba(255, 159, 10, 0.35));
 }
 
 .dash-dial-fg.rest {
-  stroke: #cbd5e1;
+  stroke: #30d158;
+  filter: drop-shadow(0 0 5px rgba(48, 209, 88, 0.35));
 }
 
 .dash-dial-knob {
@@ -14718,109 +14750,112 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.45));
 }
 
-/* ── Polished Monochrome Send View (Zero Neon Blue) ──────────────────────── */
+/* ── Apple Semantic Accents: Send View (System Blue #0a84ff) ─────────────── */
 
 .send-go-btn.ready {
-  background: #f1f5f9;
-  color: #0d0e11;
-  border-color: rgba(255, 255, 255, 0.35);
+  background: #0a84ff;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.18);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 4px 14px rgba(0, 0, 0, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 14px rgba(10, 132, 255, 0.32);
 }
 
 .send-go-btn.ready:hover {
-  background: #ffffff;
-  color: #000000;
+  background: #2b95ff;
+  color: #ffffff;
 }
 
 .send-target-ico.chosen {
-  background: rgba(255, 255, 255, 0.14);
-  color: #f8fafc;
+  background: rgba(10, 132, 255, 0.18);
+  color: #60a5fa;
 }
 
 .send-device-tile.on {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(10, 132, 255, 0.16);
+  border-color: rgba(10, 132, 255, 0.42);
 }
 
 .send-radar-btn.primary {
-  background: #f1f5f9;
-  color: #0d0e11;
+  background: #0a84ff;
+  color: #ffffff;
   border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .send-radar-btn.primary:hover {
-  background: #ffffff;
+  background: #2b95ff;
 }
 
 .send-radar-btn.on {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(10, 132, 255, 0.18);
+  border-color: rgba(10, 132, 255, 0.42);
   color: #ffffff;
 }
 
 .send-ring {
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(10, 132, 255, 0.24);
 }
 
 .send-radar-core {
-  background: rgba(255, 255, 255, 0.14);
-  color: #f8fafc;
+  background: rgba(10, 132, 255, 0.22);
+  color: #60a5fa;
 }
 
 .send-prog-fill {
-  background: #e2e8f0;
+  background: #0a84ff;
 }
 
-/* ── Apple / macOS Monochrome Polish Across All Notch Views (Package A) ─── */
+/* ── Apple Semantic Accents Across Notch Views ───────────────────────────── */
 
-/* 1. Global Primary Buttons, Ask Composer Send, & Tools Popover (Zero Neon) */
+/* 1. Global Primary Buttons, Ask Composer Send, & Tools Popover */
 
 .btn.primary,
 .ag-send-btn.ready {
-  background: #f1f5f9;
-  color: #0d0e11;
-  border-color: rgba(255, 255, 255, 0.35);
+  background: #0a84ff;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.18);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
-    0 3px 12px rgba(0, 0, 0, 0.3);
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 3px 12px rgba(10, 132, 255, 0.28);
 }
 
 .btn.primary:hover:not(:disabled),
 .ag-send-btn.ready:hover:not(:disabled) {
-  background: #ffffff;
-  color: #000000;
+  background: #2b95ff;
+  color: #ffffff;
 }
 
 .dock-tool-tile.on {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(10, 132, 255, 0.16);
+  border-color: rgba(10, 132, 255, 0.36);
   color: #ffffff;
 }
 
 #dock .dock-tab.tab-tools .tab-dot,
 .dock-tool-tile .tile-dot {
-  background: rgba(248, 250, 252, 0.85);
+  background: #ff9f0a;
 }
 
-/* 2. Focus / Airadoro Full View (iOS Timer / StandBy Monochrome Precision) */
+/* 2. Focus / Airadoro Full View (Apple Timer Orange + Rest Green) */
 
 .airadoro-ring-bg {
   stroke: rgba(255, 255, 255, 0.1);
 }
 
 .airadoro-ring-fg {
-  stroke: #f1f5f9;
-  filter: none;
+  stroke: #ff9f0a;
+  filter: drop-shadow(0 0 6px rgba(255, 159, 10, 0.35));
 }
 
 .airadoro-view[data-phase="rest"] .airadoro-ring-fg {
-  stroke: #cbd5e1;
+  stroke: #30d158;
+  filter: drop-shadow(0 0 6px rgba(48, 209, 88, 0.35));
 }
 
 .airadoro-view[data-phase="paused"] .airadoro-ring-fg {
   stroke: rgba(248, 250, 252, 0.42);
+  filter: none;
 }
 
 .airadoro-progress-track {
@@ -14828,7 +14863,7 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 }
 
 .airadoro-progress-fill {
-  background: #e2e8f0;
+  background: #ff9f0a;
 }
 
 .airadoro-dur-seg {
@@ -14849,7 +14884,7 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-/* 3. Agenda View (Apple Reminders / Calendar Matte Polish) */
+/* 3. Agenda View (Apple Calendar Blue Today + Green Completed Check) */
 
 .agenda-cal,
 .agenda-tasks {
@@ -14862,9 +14897,14 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 .agenda-day.today,
 .agenda-day.on,
 .agenda-day.selected {
-  background: rgba(255, 255, 255, 0.15);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+  background: rgba(10, 132, 255, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(10, 132, 255, 0.48);
   color: #ffffff;
+}
+
+.agenda-day.today {
+  background: #0a84ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .agenda-day-badge,
@@ -14893,37 +14933,37 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 }
 
 .agenda-check:hover {
-  border-color: rgba(248, 250, 252, 0.72);
+  border-color: rgba(48, 209, 88, 0.75);
 }
 
 .agenda-item.done .agenda-check,
 .agenda-check.on {
-  background: #f1f5f9;
-  border-color: #f1f5f9;
-  color: #0d0e11;
+  background: #30d158;
+  border-color: #30d158;
+  color: #09130c;
 }
 
 .agenda-add-btn,
 .agenda-save-btn {
-  background: #f1f5f9;
-  color: #0d0e11;
+  background: #0a84ff;
+  color: #ffffff;
   border: 0;
 }
 
 .agenda-add-btn:hover,
 .agenda-save-btn:hover {
-  background: #ffffff;
+  background: #2b95ff;
 }
 
 .agenda-seg-btn.on,
 .agenda-time-chip.on,
 .agenda-time-preset.on {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(10, 132, 255, 0.2);
+  border-color: rgba(10, 132, 255, 0.42);
   color: #ffffff;
 }
 
-/* 4. Clipboard & Shelf (Alcove / Paste Calm Monochrome Cards & Hover-Reveal) */
+/* 4. Clipboard & Shelf (Apple Finder Tag Semantic Colors + Clean Dark Cards) */
 
 .clip-item {
   border-radius: 12px;
@@ -14952,46 +14992,72 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 .clip-smart-chip {
   background: rgba(255, 255, 255, 0.075);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(248, 250, 252, 0.8);
+  color: rgba(248, 250, 252, 0.84);
 }
 
 .clip-smart-chip:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(10, 132, 255, 0.18);
+  border-color: rgba(10, 132, 255, 0.4);
   color: #ffffff;
 }
 
 .clip-ftab.on {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(10, 132, 255, 0.2);
   color: #ffffff;
 }
 
-.shelf-cat,
-.shelf-cat.image,
-.shelf-cat.doc,
-.shelf-cat.code,
-.shelf-cat.archive,
-.shelf-cat.media {
+.shelf-cat {
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  color: rgba(248, 250, 252, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(248, 250, 252, 0.82);
 }
 
-/* 5. Convert View (macOS Quick Actions Matte Precision) */
+.shelf-cat.image {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.28);
+  color: #7dd3fc;
+}
+
+.shelf-cat.doc {
+  background: rgba(10, 132, 255, 0.16);
+  border-color: rgba(10, 132, 255, 0.32);
+  color: #60a5fa;
+}
+
+.shelf-cat.code {
+  background: rgba(167, 139, 250, 0.15);
+  border-color: rgba(167, 139, 250, 0.3);
+  color: #c4b5fd;
+}
+
+.shelf-cat.archive {
+  background: rgba(255, 159, 10, 0.15);
+  border-color: rgba(255, 159, 10, 0.3);
+  color: #fcd34d;
+}
+
+.shelf-cat.media {
+  background: rgba(255, 55, 95, 0.15);
+  border-color: rgba(255, 55, 95, 0.3);
+  color: #fda4af;
+}
+
+/* 5. Convert View (macOS Quick Actions + Green/Amber Status Dots) */
 
 .conv-tool {
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  color: rgba(248, 250, 252, 0.72);
+  color: rgba(248, 250, 252, 0.78);
 }
 
 .conv-tool.ok .conv-tool-dot {
-  background: rgba(248, 250, 252, 0.75);
-  box-shadow: none;
+  background: #30d158;
+  box-shadow: 0 0 6px rgba(48, 209, 88, 0.5);
 }
 
 .conv-tool.installing .conv-tool-dot {
-  background: rgba(248, 250, 252, 0.45);
+  background: #ff9f0a;
+  box-shadow: 0 0 6px rgba(255, 159, 10, 0.5);
 }
 
 .conv-opt {
@@ -15008,6 +15074,365 @@ html[data-dir="rtl"] #views :is(.bubble, .reply .md-p, .reply .md-h, .reply .md-
 
 .conv-opt:active:not(.unavailable) {
   transform: scale(0.98);
+}
+
+/* 6. Apple Liquid Glass & Semantic Accents (AI Indigo/Purple + Weather/Send Teal) */
+
+.ag-send-btn.ready {
+  background: linear-gradient(135deg, #5e5ce6 0%, #bf5af2 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 4px 14px rgba(191, 90, 242, 0.32);
+}
+
+.ag-send-btn.ready:hover:not(:disabled) {
+  background: linear-gradient(135deg, #6e6cf0 0%, #ce73fa 100%);
+  color: #ffffff;
+}
+
+.ag-composer-bar:focus-within {
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 4px 16px rgba(0, 0, 0, 0.26);
+}
+
+/* Compact Raycast / macOS Spotlight style AI composer for maximum reading space */
+
+.chat-body {
+  padding-top: 2px;
+  padding-bottom: 4px;
+  gap: 5px;
+}
+
+.chat-log {
+  padding: 2px 6px 4px 2px;
+}
+
+.ag-composer-bar {
+  gap: 6px;
+  padding: 8px 10px 7px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+.chat-body.idle-composer .ag-composer-bar {
+  gap: 10px;
+  padding: 12px 13px 10px;
+  border-radius: 15px;
+}
+
+.ag-composer-input {
+  font: 400 12.5px/1.35 var(--font);
+  padding: 1px 2px;
+}
+
+.ag-composer-tools {
+  gap: 6px;
+}
+
+.ag-mode-btn {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+
+.ag-composer-tools .ag-chip-ctl,
+.ag-project-chip.launch-project {
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 10.5px;
+}
+
+.ag-tool-ico {
+  width: 22px;
+  height: 22px;
+}
+
+.ag-send-btn {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.ag-send-btn svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* Raycast / Cursor AI Inspired Model Picker */
+
+.picker {
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.036);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.picker-chips {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-height: 26px;
+  gap: 5px;
+  padding-bottom: 1px;
+  scrollbar-width: none;
+}
+
+.picker-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.picker-chip {
+  flex: 0 0 auto;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  font: 500 11px/1 var(--font);
+  color: rgba(235, 240, 248, 0.68);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.picker-chip:hover {
+  background: rgba(255, 255, 255, 0.085);
+  color: #ffffff;
+}
+
+.picker-chip.on {
+  font-weight: 600;
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.picker-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+}
+
+.picker-rule {
+  flex: 0 0 1px;
+  background: rgba(255, 255, 255, 0.075);
+  opacity: 1;
+}
+
+.picker-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 4px;
+  padding-right: 4px;
+}
+
+.ag-project-picker .picker-list {
+  grid-template-columns: 1fr;
+}
+
+.picker-status,
+.picker-list .picker-rule {
+  grid-column: 1 / -1;
+}
+
+.picker-model {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.024);
+  color: rgba(235, 240, 248, 0.78);
+  font: 500 11.5px/1.25 var(--font);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.picker-model:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.picker-model.on {
+  color: #ffffff;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.picker-model.on::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 6px;
+  background: var(--accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* Drop Zone View: Centered macOS Frosted Drop Card */
+
+.drop-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.018) 100%);
+  border-radius: 16px;
+}
+
+.drop-frame rect {
+  stroke: rgba(255, 255, 255, 0.16);
+}
+
+.drop-card.over {
+  background: radial-gradient(240px 200px at 50% 100%, rgba(10, 132, 255, 0.16), transparent 72%),
+    rgba(255, 255, 255, 0.03);
+}
+
+.drop-card.over .drop-frame rect {
+  stroke: rgba(10, 132, 255, 0.72);
+}
+
+.drop-card.over .drop-title {
+  color: #64d2ff;
+}
+
+.drop-body {
+  padding: 14px 20px;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.drop-title {
+  font: 600 13.5px/1.25 var(--font);
+  color: rgba(248, 250, 252, 0.94);
+  letter-spacing: -0.01em;
+}
+
+.drop-tags {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drop-tags span {
+  font: 500 10.5px/1 var(--font);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(235, 240, 248, 0.76);
+}
+
+.drop-pick-btn {
+  align-self: center;
+  margin-top: 2px;
+  height: 28px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #0a84ff;
+  color: #ffffff;
+  font: 600 11.5px/1 var(--font);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 12px rgba(10, 132, 255, 0.34);
+  transition: background 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+}
+
+.drop-pick-btn:hover {
+  background: #2b95ff;
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  transform: translateY(-0.5px);
+}
+
+.drop-pick-btn:active {
+  transform: scale(0.97);
+}
+
+.chat-history-item.active .chat-history-dot {
+  background: #bf5af2;
+  box-shadow: 0 0 6px rgba(191, 90, 242, 0.55);
+}
+
+.send-ring {
+  border-color: rgba(100, 210, 255, 0.24);
+}
+
+.send-radar-core {
+  background: rgba(100, 210, 255, 0.18);
+  color: #64d2ff;
+}
+
+.send-target-ico.chosen {
+  background: rgba(100, 210, 255, 0.16);
+  color: #64d2ff;
+}
+
+.send-prog-fill {
+  background: linear-gradient(90deg, #0a84ff, #64d2ff);
+}
+
+.top-temp {
+  color: rgba(186, 230, 255, 0.85);
+}
+
+.dash-col,
+.send-pane,
+.conv-pane {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 6px 18px rgba(0, 0, 0, 0.24);
+}
+
+.dash-col:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.24),
+    0 10px 24px rgba(0, 0, 0, 0.32);
+  transform: translateY(-1px);
+}
+
+#dock-tools-popover {
+  background: rgba(14, 16, 22, 0.92);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 20px 48px rgba(0, 0, 0, 0.62);
+}
+
+.dock-tool-tile:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 

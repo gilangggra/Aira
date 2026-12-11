@@ -4,7 +4,9 @@
 // - Live microphone & camera usage (Windows CapabilityAccessManager) -> emits `system-privacy` ({ mic, camera })
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
+#[cfg(windows)]
+use tauri::Emitter;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -13,6 +15,7 @@ pub enum SystemHudEvent {
     Battery { percent: u8, charging: bool, low: bool },
 }
 
+#[cfg(windows)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SystemPrivacyState {

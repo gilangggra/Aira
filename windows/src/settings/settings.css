@@ -113,7 +113,7 @@ button {
   transition: background 0.14s, transform 0.08s;
 }
 
-button:hover:not(:disabled) {
+button:where(:hover:not(:disabled):not(.switch):not(.hub-item):not(.hub-note-item):not(.hub-search-row):not(.hub-search-clear):not(.hub-link):not(.notch-style-card):not(.notch-info-card):not(.preset-chip):not(.tint-stepper-btn):not(.section-reset-btn):not(.secret-toggle):not(.hub-speaker)) {
   background: rgba(255, 255, 255, 0.15);
 }
 
@@ -133,6 +133,11 @@ button.primary:hover:not(:disabled) {
 button.danger {
   background: rgba(244, 80, 94, 0.16);
   color: #ff8d97;
+}
+
+button.danger:hover:not(:disabled) {
+  background: rgba(244, 80, 94, 0.26);
+  color: #ffb3ba;
 }
 
 button:disabled {
@@ -611,7 +616,7 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
-.notch-style-card:hover {
+.notch-style-card:hover:not(.on) {
   background: rgba(255, 255, 255, 0.075);
 }
 
@@ -751,7 +756,7 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   opacity: 0.72;
 }
 
-.notch-info-card:hover {
+.notch-info-card:hover:not(.on) {
   background: rgba(255, 255, 255, 0.075);
   opacity: 0.92;
 }
@@ -1261,15 +1266,16 @@ html[dir="rtl"] :is(.diff, .path, .keycap, input[type="password"], input[type="t
   transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
-.preset-chip:hover {
+.preset-chip:hover:not(.on) {
   background: rgba(255, 255, 255, 0.12);
   color: var(--ink);
 }
 
-.preset-chip.on {
-  background: rgba(255, 255, 255, 0.18);
-  color: var(--ink);
-  border-color: rgba(255, 255, 255, 0.25);
+.preset-chip.on,
+.preset-chip.on:hover {
+  background: rgba(10, 132, 255, 0.2);
+  color: #ffffff;
+  border-color: rgba(10, 132, 255, 0.45);
 }
 
 @media (max-width: 900px) {
@@ -1502,6 +1508,14 @@ input[type="range"]::-webkit-slider-thumb {
   background: #30d158;
 }
 
+.switch:hover:not(.on):not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.switch.on:hover:not(:disabled) {
+  background: #38da63;
+}
+
 .switch::after {
   top: 2px;
   left: 2px;
@@ -1522,6 +1536,14 @@ input[type="range"]::-webkit-slider-thumb {
   border-color: #0a84ff;
   background: rgba(10, 132, 255, 0.08);
   box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.28);
+}
+
+.notch-style-card.on:hover,
+.notch-info-card.on:hover {
+  border-color: #2b95ff;
+  background: rgba(10, 132, 255, 0.13);
+  box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.38);
+  opacity: 1;
 }
 
 .notch-style-check,

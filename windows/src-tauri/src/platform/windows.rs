@@ -815,12 +815,12 @@ pub fn pick_folder(app: &AppHandle, start: Option<&str>, title: &str) -> Option<
     .flatten()
 }
 
-/// Native Windows file picker for converter input files. Runs in an STA thread.
-pub fn pick_file(app: &AppHandle, title: &str) -> Option<String> {
+/// Native Windows file picker helper. Runs in an STA thread so COM dialog ownership works cleanly.
+fn pick_file_dialog(app: &AppHandle, title: &str, multi: bool) -> Vec<String> {
     use ::windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_INPROC_SERVER};
     use ::windows::Win32::UI::Shell::{
-        FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST,
-        SIGDN_FILESYSPATH,
+        FileOpenDialog, IFileOpenDialog, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST,
+        FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST, SIGDN_FILESYSPATH,
     };
 
     let owner = app
@@ -831,21 +831,52 @@ pub fn pick_file(app: &AppHandle, title: &str) -> Option<String> {
     std::thread::spawn(move || unsafe {
         let initialized = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
         if initialized.is_err() && initialized != RPC_E_CHANGED_MODE {
-            return None;
+            return Vec::new();
         }
-        let picked = (|| -> Option<String> {
-            let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
-            let options = dialog.GetOptions().ok()?;
-            dialog
-                .SetOptions(options | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST | FOS_FORCEFILESYSTEM)
-                .ok()?;
+        let picked = (|| -> Vec<String> {
+            let Ok(dialog): Result<IFileOpenDialog, _> =
+                CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)
+            else {
+                return Vec::new();
+            };
+            let Ok(options) = dialog.GetOptions() else {
+                return Vec::new();
+            };
+            let mut flags = options | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST | FOS_FORCEFILESYSTEM;
+            if multi {
+                flags |= FOS_ALLOWMULTISELECT;
+            }
+            if dialog.SetOptions(flags).is_err() {
+                return Vec::new();
+            }
             let _ = dialog.SetTitle(&title);
-            dialog.Show(owner.map(|raw| HWND(raw as *mut _))).ok()?;
-            let item = dialog.GetResult().ok()?;
-            let name = item.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
-            let path = name.to_string().ok();
-            CoTaskMemFree(Some(name.0 as *const _));
-            path
+            if dialog.Show(owner.map(|raw| HWND(raw as *mut _))).is_err() {
+                return Vec::new();
+            }
+            let mut out = Vec::new();
+            if multi {
+                if let Ok(items) = dialog.GetResults() {
+                    let count = items.GetCount().unwrap_or(0);
+                    for i in 0..count {
+                        if let Ok(item) = items.GetItemAt(i) {
+                            if let Ok(name) = item.GetDisplayName(SIGDN_FILESYSPATH) {
+                                if let Ok(path) = name.to_string() {
+                                    out.push(path);
+                                }
+                                CoTaskMemFree(Some(name.0 as *const _));
+                            }
+                        }
+                    }
+                }
+            } else if let Ok(item) = dialog.GetResult() {
+                if let Ok(name) = item.GetDisplayName(SIGDN_FILESYSPATH) {
+                    if let Ok(path) = name.to_string() {
+                        out.push(path);
+                    }
+                    CoTaskMemFree(Some(name.0 as *const _));
+                }
+            }
+            out
         })();
         if initialized.is_ok() {
             CoUninitialize();
@@ -853,8 +884,17 @@ pub fn pick_file(app: &AppHandle, title: &str) -> Option<String> {
         picked
     })
     .join()
-    .ok()
-    .flatten()
+    .unwrap_or_default()
+}
+
+/// Native Windows single-file picker for converter input files.
+pub fn pick_file(app: &AppHandle, title: &str) -> Option<String> {
+    pick_file_dialog(app, title, false).into_iter().next()
+}
+
+/// Native Windows multi-file picker for Send transfers.
+pub fn pick_files(app: &AppHandle, title: &str) -> Vec<String> {
+    pick_file_dialog(app, title, true)
 }
 
 #[cfg(test)]

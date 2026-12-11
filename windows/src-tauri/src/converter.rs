@@ -530,6 +530,7 @@ pub fn targets_for_extension(raw_ext: &str) -> Vec<TargetSpec> {
 
 // ── Binary Discovery ──────────────────────────────────────────────────────────
 
+#[cfg(windows)]
 fn find_winget_ffmpeg() -> Option<PathBuf> {
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from)?;
     let packages = local.join("Microsoft").join("WinGet").join("Packages");
